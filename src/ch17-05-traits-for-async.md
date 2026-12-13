@@ -1,8 +1,12 @@
+<a id="digging-into-the-traits-for-async"></a>
+
 ## 深入理解 async 相关的 trait
 
 [ch17-05-traits-for-async.md](https://github.com/rust-lang/book/blob/1500248d8f230566e4ec9f27fcbb8fe9e2898ab1/src/ch17-05-traits-for-async.md)
 
-贯穿本章，我们以各种方式使用了 `Future`、`Stream` 和 `StreamExt` trait。不过到目前为止，我们一直刻意没有太深入它们究竟是如何工作的、又是如何彼此配合的。对日常 Rust 编程来说，这通常完全没问题。不过有时你会遇到一些场景，在那里你需要额外理解这些 trait 的更多细节，以及 `Pin` 类型和 `Unpin` trait。在这一节里，我们会适度深入，足够帮助你应对这些情况，但把*真正*深入的内容留给其他文档。
+本章中，我们已经用各种方式使用过 `Future`、`Stream` 和 `StreamExt` 这几个 trait，却一直没有深究它们各自如何工作，又如何相互配合。日常编写 Rust 代码时，知道怎么用通常就够了。不过有时，你还需要了解它们的一些细节，以及 `Pin` 类型和 `Unpin` trait。本节会介绍应对这些情况所需的知识。想要进一步深究的话，可以参考其他文档。
+
+<a id="future"></a>
 
 ### `Future` trait
 
@@ -71,21 +75,20 @@ loop {
 
 至于运行时具体是怎么做到这一点的，已经超出了本书的范围。不过关键是看清 future 的基本机制：运行时会去*轮询*它所负责的每个 future，而当 future 还没准备好时，就让它重新休眠。
 
+<a id="pinning-and-the-pin-and-unpin-traits"></a>
+<a id="the-pin-and-unpin-traits"></a>
+
 ### `Pin` 类型与 `Unpin` trait
 
 回到示例 17-13，我们使用过 `trpl::join!` 宏来等待三个 future。不过，更常见的情况是你会有一个集合，比如一个向量，其中包含若干个 future，而这些 future 的个数要到运行时才知道。让我们把示例 17-13 改成示例 17-23 中的代码：把这三个 future 放进一个向量里，再调用 `trpl::join_all`。不过，这段代码暂时还编译不过。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-23" caption="等待一个集合中的多个 future" file-name="src/main.rs">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-23/src/main.rs:here}}
 ```
 
-<figcaption>示例 17-23：等待一个集合中的多个 future</figcaption>
-
-</figure>
+</Listing>
 
 我们把每个 future 都放进了一个 `Box` 中，好把它们变成 *trait object*，就像我们在第十二章“从 `run` 返回错误”那一节做的那样。（我们会在第十八章详细讨论 trait object。）使用 trait object 后，我们就能把这些类型各不相同的匿名 future 当成同一种类型来对待，因为它们全都实现了 `Future` trait。
 
@@ -115,7 +118,7 @@ note: required by a bound in `futures_util::future::join_all::JoinAll`
 
 这段错误信息里的 note 告诉我们，应该使用 `pin!` 宏来 *pin* 这些值，也就是把它们放进 `Pin` 类型中，以保证这些值不会在内存中移动。报错之所以说需要 pin，是因为 `dyn Future<Output = ()>` 需要实现 `Unpin` trait，而它当前并没有实现。
 
-`trpl::join_all` 返回的是一个名为 `JoinAll` 的结构体。这个结构体在类型参数 `F` 上是泛型的，而 `F` 又被约束必须实现 `Future` trait。直接通过 `await` 去等待一个 future 时，Rust 会隐式地把它 pin 住。这也正是为什么我们平常不需要在每个想等待 future 的地方都显式写 `pin!`。
+`trpl::join_all` 返回一个名为 `JoinAll` 的结构体。它有一个泛型参数 `F`，要求 `F` 实现 `Future` trait。直接用 `await` 等待一个 future 时，Rust 会隐式地将它**固定**（*pin*）在原地。这就是为什么我们平时不用在每个 `await` 之前都显式调用 `pin!`。
 
 但这里，我们并不是直接在等待某个 future。相反，我们是通过把一组 future 传给 `join_all`，构造出了一个新的 future：`JoinAll`。而 `join_all` 的签名要求集合中的元素类型都必须实现 `Future` trait。另一方面，`Box<T>` 只有在它包裹的 `T` 本身是 future 且实现了 `Unpin` trait 时，才会实现 `Future`。
 
@@ -152,7 +155,7 @@ pub trait Future {
 
 <figure>
 
-<img alt="A single-column, three-row table representing a future, fut1, which has data values 0 and 1 in the first two rows and an arrow pointing from the third row back to the second row, representing an internal reference within the future." src="img/trpl17-04.svg" class="center" />
+<img alt="future fut1 的三个字段依次存放 0、1 和一个指向第二个字段的引用。这个引用指向 fut1 自身内部的数据。" src="img/trpl17-04.svg" class="center" />
 
 <figcaption>图 17-4：一个自引用的数据类型</figcaption>
 
@@ -162,7 +165,7 @@ pub trait Future {
 
 <figure>
 
-<img alt="Two tables, depicting two futures, fut1 and fut2, each of which has one column and three rows, representing the result of having moved a future out of fut1 into fut2. The first, fut1, is grayed out, with a question mark in each index, representing unknown memory. The second, fut2, has 0 and 1 in the first and second rows and an arrow pointing from its third row back to the second row of fut1, representing a pointer that is referencing the old location in memory of the future before it was moved." src="img/trpl17-05.svg" class="center" />
+<img alt="把 fut1 移到 fut2 后，fut1 原来的内存已变灰，内容未知。fut2 的第三个字段却仍指向 fut1 原来第二个字段所在的位置。" src="img/trpl17-05.svg" class="center" />
 
 <figcaption>图 17-5：移动自引用数据类型后产生的不安全结果</figcaption>
 
@@ -170,41 +173,41 @@ pub trait Future {
 
 理论上，Rust 编译器也可以尝试在对象被移动时更新所有引用，但这样很可能带来大量性能开销，尤其在需要更新的是一整张引用网络的时候。如果我们反过来，确保这个数据结构*根本不在内存中移动*，那就完全不需要更新任何引用。这正是 Rust 借用检查器要做的事：在安全代码里，它会阻止你移动任何仍然存在活动引用的值。
 
-`Pin` 正是在这个基础上，进一步提供了我们需要的精确保证。当我们把一个指向某值的指针包进 `Pin` 里，也就是对这个值进行 *pin* 之后，它就不能再被移动了。因此，如果你有的是 `Pin<Box<SomeType>>`，那么真正被 pin 住的是 `SomeType` 这个值，而*不是* `Box` 指针本身。图 17-6 展示了这个过程。
+`Pin` 恰好能提供这里需要的保证。用 `Pin` 包装指向这个自引用值的指针，就能将值固定在原地。以 `Pin<Box<SomeType>>` 为例，固定的是 `Box` 指向的那个 `SomeType` 值。`Box` 指针本身仍然可以移动，如图 17-6 所示。
 
 <figure>
 
-<img alt="Three boxes laid out side by side. The first is labeled “Pin”, the second “b1”, and the third “pinned”. Within “pinned” is a table labeled “fut”, with a single column; it represents a future with cells for each part of the data structure. Its first cell has the value “0”, its second cell has an arrow coming out of it and pointing to the fourth and final cell, which has the value “1” in it, and the third cell has dashed lines and an ellipsis to indicate there may be other parts to the data structure. All together, the “fut” table represents a future which is self-referential. An arrow leaves the box labeled “Pin”, goes through the box labeled “b1” and terminates inside the “pinned” box at the “fut” table." src="img/trpl17-06.svg" class="center" />
+<img alt="Pin 通过 Box 指针 b1 指向固定在原地的 future fut。fut 的第二个字段指向它自己的最后一个字段，那里存放着 1。" src="img/trpl17-06.svg" class="center" />
 
-<figcaption>图 17-6：把一个指向自引用 future 类型的 `Box` pin 住</figcaption>
+<figcaption>图 17-6：用 `Pin` 包装 `Box`，固定它指向的自引用 future</figcaption>
 
 </figure>
 
-实际上，`Box` 指针本身仍然可以自由移动。请记住：我们真正关心的是最终被引用的数据必须固定不动。如果指针移动了，*但它指向的数据*仍然留在原地，就像图 17-7 那样，那么就不会产生问题。（你可以把这当作一个独立练习：去查阅相关类型以及 `std::pin` 模块的文档，试着想清楚如果是 `Pin` 包着 `Box`，到底如何做到这一点。）关键在于：那个自引用的类型本身不能移动，因为它仍然是被 pin 住的。
+为什么移动 `Box` 没有问题呢？看看图 17-7。指针移动了，*它指向的数据*却还在原地，所以这个 future 内部的引用依然有效。（不妨把这当作一道练习题。查阅相关类型和 `std::pin` 模块的文档，想想看，既然 `Pin` 包装了 `Box`，我们是怎么移动这个指针的？）关键在于，那个自引用的值始终固定在原地。
 
 <figure>
 
-<img alt="Four boxes laid out in three rough columns, identical to the previous diagram with a change to the second column. Now there are two boxes in the second column, labeled “b1” and “b2”, “b1” is grayed out, and the arrow from “Pin” goes through “b2” instead of “b1”, indicating that the pointer has moved from “b1” to “b2”, but the data in “pinned” has not moved." src="img/trpl17-07.svg" class="center" />
+<img alt="指针从 b1 移到 b2，原来的 b1 已失效。Pin 现在通过 b2 指向同一位置的 fut，fut 内部的引用仍然有效。" src="img/trpl17-07.svg" class="center" />
 
-<figcaption>图 17-7：移动一个指向自引用 future 类型的 `Box`</figcaption>
+<figcaption>图 17-7：移动 `Box` 时，它指向的自引用 future 仍留在原地</figcaption>
 
 </figure>
 
-不过，大多数类型即使碰巧放在 `Pin` 指针后面，也完全可以安全移动。只有当某个值内部真的包含引用时，我们才需要关心 pin。比如数字和布尔值这类基本类型显然没有内部引用，所以当然是安全的。你平时在 Rust 里处理的大多数类型也都是这样。比如一个 `Vec` 就可以自由移动而不用担心。考虑到目前为止我们看到的内容，如果你有一个 `Pin<Vec<String>>`，那理论上你必须通过 `Pin` 提供的那套安全但受限的 API 来操作它，哪怕 `Vec<String>` 在没有其他引用存在时始终都是可以安全移动的。因此，我们需要一种机制来告诉编译器：像这种情况，移动它完全没问题。这正是 `Unpin` 的用途。
+不过，大多数类型的值即使用 `Pin` 固定了，也可以安全地移动。比如数字和布尔值这样的基本类型，内部显然没有指向自身的引用。日常使用的许多类型也是如此。想想 `Vec<String>`，只要没有借用它，移动它就没问题。如果我们只有前面介绍的那些机制，那么即便指针指向这样的值，我们也只能通过 `Pin` 提供的那套安全却受限的 API 来操作它。我们需要一种办法告诉编译器，移动这类值是安全的。这正是 `Unpin` 的用途。
 
-`Unpin` 是一个标记 trait（marker trait），就像我们在第十六章见过的 `Send` 和 `Sync` 一样，它本身没有任何功能。marker trait 的存在，只是为了告诉编译器：实现了该 trait 的类型，在某种特定上下文里可以被安全使用。`Unpin` 告诉编译器，某个类型*不需要*维护“这个值是否可以安全移动”方面的额外保证。
+`Unpin` 和我们在第十六章见过的 `Send`、`Sync` 一样，都是**标记 trait**（*marker trait*）。标记 trait 本身不提供任何功能，它告诉编译器，实现了该 trait 的类型可以在某种特定的情形下安全地使用。`Unpin` 表明，即使通过固定指针访问这个类型的值，也可以安全地移动它。
 
-就像 `Send` 和 `Sync` 一样，只要编译器能证明某个类型这样做是安全的，它就会自动为其实现 `Unpin`。同样也存在一个特殊情况：某个类型*不会*实现 `Unpin`。这种写法是 <code>impl !Unpin for <em>SomeType</em></code>，其中 <code><em>SomeType</em></code> 表示的是：为了在被 `Pin` 指针引用时保持安全，该类型必须保证自身不会被移动。
+和 `Send`、`Sync` 一样，只要编译器能证明这样做是安全的，就会自动为相应的类型实现 `Unpin`。同样，也有些类型*不实现* `Unpin`。我们可以用 <code>impl !Unpin for <em>SomeType</em></code> 来表示这一点。这里的 <code><em>SomeType</em></code> 是一个类型名。一旦通过 `Pin` 固定了这种类型的值，就必须保证这个值在原地保持有效，直到它被丢弃。
 
-换句话说，关于 `Pin` 和 `Unpin` 的关系，有两件事要记住。第一，`Unpin` 才是“正常情况”，`!Unpin` 才是特殊情况。第二，一个类型到底实现的是 `Unpin` 还是 `!Unpin`，*只有在*你使用像 <code>Pin<&mut <em>SomeType</em>></code> 这样指向该类型的 pin 过的指针时，才真正有意义。
+理解 `Pin` 和 `Unpin` 的关系时，记住两点就好。第一，`Unpin` 是常见情况，`!Unpin` 是特例。第二，只有当你通过 <code>Pin&lt;&amp;mut <em>SomeType</em>&gt;</code> 这样的固定指针访问一个值时，它的类型是否实现了 `Unpin` 才会影响你能做哪些操作。
 
-为了更具体一点，想想 `String`。它内部保存的是长度以及组成它的 Unicode 字符。我们完全可以把一个 `String` 包进 `Pin`，如图 17-8 所示。不过，`String` 会自动实现 `Unpin`，Rust 中绝大多数其他类型也一样。
+举个具体的例子，想想 `String`。它记录了字符串的长度，并拥有存放 UTF-8 数据的缓冲区。我们可以用 `Pin` 包装一个指向 `String` 的指针，如图 17-8 所示。和 Rust 中的绝大多数类型一样，`String` 自动实现了 `Unpin`。
 
 <figure>
 
-<img alt="A box labeled “Pin” on the left with an arrow going from it to a box labeled “String” on the right. The “String” box contains the data 5usize, representing the length of the string, and the letters “h”, “e”, “l”, “l”, and “o” representing the characters of the string “hello” stored in this String instance. A dotted rectangle surrounds the “String” box and its label, but not the “Pin” box." src="img/trpl17-08.svg" class="center" />
+<img alt="Pin 指向一个长度为 5、内容为 hello 的 String。String 周围的虚线表示它实现了 Unpin，因此仍可以移动。" src="img/trpl17-08.svg" class="center" />
 
-<figcaption>图 17-8：把一个 `String` pin 起来；虚线表示 `String` 实现了 `Unpin` trait，因此它实际上并没有被固定住</figcaption>
+<figcaption>图 17-8：用 `Pin` 包装指向 `String` 的指针。虚线表示 `String` 实现了 `Unpin`，仍可以移动</figcaption>
 
 </figure>
 
@@ -212,27 +215,31 @@ pub trait Future {
 
 <figure>
 
-<img alt="The same “hello” string data from the previous example, now labeled “s1” and grayed out. The “Pin” box from the previous example now points to a different String instance, one that is labeled “s2”, is valid, has a length of 7usize, and contains the characters of the string “goodbye”. s2 is surrounded by a dotted rectangle because it, too, implements the Unpin trait." src="img/trpl17-09.svg" class="center" />
+<img alt="原来的字符串 s1（hello）已变灰，Pin 现在指向长度为 7 的 s2（goodbye）。s2 周围的虚线表示它也实现了 Unpin。" src="img/trpl17-09.svg" class="center" />
 
 <figcaption>图 17-9：在内存中用一个完全不同的 `String` 替换原来的 `String`</figcaption>
 
 </figure>
 
-到这里，我们已经知道得足够多，可以理解前面示例 17-23 中那个 `join_all` 调用为什么会报错了。我们最初试图把 async 代码块生成的 future 移动进 `Vec<Box<dyn Future<Output = ()>>>` 中，但正如我们刚刚看到的，那些 future 可能带有内部引用，因此它们不会自动实现 `Unpin`。一旦把它们 pin 住，我们就可以放心地把得到的 `Pin` 类型放进 `Vec`，因为此时这些 future 底层的数据就*不会*再被移动。示例 17-24 展示了修复这段代码的方法：在定义每个 future 的地方调用 `pin!` 宏，并相应调整 trait object 的类型。
+现在我们可以解释示例 17-23 中调用 `join_all` 为什么会报错了。起初，我们试图把 async 代码块生成的 future 装箱，放进 `Vec<Box<dyn Future<Output = ()>>>`。这些 future 可能包含指向自身的引用，因而不会自动实现 `Unpin`。一旦把它们固定在原地，就可以放心地把得到的指针移入 `Vec`，因为移动指针*不会*移动它们所指向的 future。示例 17-24 展示了具体的改法。我们在定义每个 future 的地方调用 `pin!` 宏，并相应地调整存放 trait 对象的指针类型。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-24" caption="固定各个 future，这样就能将指向它们的指针移入 vector">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-24/src/main.rs:here}}
 ```
 
-<figcaption>示例 17-24：将 future pin 住，以便把它们移动进向量中</figcaption>
+</Listing>
 
-</figure>
+现在这段代码可以编译运行了。我们还可以在运行时向 vector 中添加 future，或从中移除 future，再用 `join_all` 等待它们全部完成。
 
-这段代码现在已经可以编译和运行了，而且我们还能在运行时动态地从向量里增加或删除 future，再把它们全部 join 在一起。
+在日常编写 Rust 代码时，你很少需要直接和 `Pin`、`Unpin` 打交道。它们主要用在编写底层库或实现运行时的时候。不过，以后再在错误信息里看到它们，你就更清楚该怎么修改代码了！
+
+> 注意：有一类复杂的类型会引用自身，要安全地实现这类类型并不容易。结合使用 `Pin` 和 `Unpin`，我们就能在 Rust 中安全地实现它们。如今，需要用到 `Pin` 的类型最常见于异步 Rust 代码，偶尔你也会在其他地方遇到它们。
+>
+> `std::pin` 的 API 文档详细介绍了 `Pin` 和 `Unpin` 的工作原理，以及使用它们时必须遵守的规则。如果你想进一步了解这些内容，可以从这里入手。
+>
+> 如果你还想深入了解底层的实现细节，请参阅 [*Asynchronous Programming in Rust*][async-book] 的[第二章][under-the-hood]和[第四章][pinning]。
 
 ### `Stream` trait
 

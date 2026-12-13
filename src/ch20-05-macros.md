@@ -22,6 +22,8 @@
 
 宏和函数的最后一个重要的区别是：在一个文件里调用宏 **之前** 必须定义它，或将其引入作用域，而函数则可以在任何地方定义和调用。
 
+<a id="declarative-macros-with-macro_rules-for-general-metaprogramming"></a>
+
 ### 用 `macro_rules!` 编写用于通用元编程的声明宏
 
 Rust 最常用的宏形式是 **声明宏**（*declarative macros*）。它们有时也被称为 “macros by example”、“`macro_rules!` 宏” 或者就是 “macros”。其核心概念是，声明宏允许我们编写一些类似 Rust `match` 表达式的代码。正如在第六章讨论的那样，`match` 表达式是一种控制结构，其接收一个表达式，与表达式的结果进行模式匹配，然后根据模式匹配执行相关代码。宏也将一个值和包含相关代码的模式进行比较：此种情况下，该值是传递给宏的 Rust 源代码字面值；模式用于和前面提到的源代码字面值进行比较，一旦匹配成功，每个模式的相关代码会替换传递给宏的代码。所有这一切都发生于编译时。
@@ -36,13 +38,13 @@ let v: Vec<u32> = vec![1, 2, 3];
 
 在示例 20-35 中展示了 `vec!` 宏的一个稍微简化的定义。
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="20-35" file-name="src/lib.rs" caption="一个 `vec!` 宏定义的简化版本">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-35/src/lib.rs}}
 ```
 
-<span class="caption">示例 20-35: 一个 `vec!` 宏定义的简化版本</span>
+</Listing>
 
 > 注意：标准库中实际定义的 `vec!` 包括预分配正确数量内存的代码。这部分为代码优化，为了让示例简化，此处并没有包含在内。
 
@@ -82,7 +84,7 @@ let v: Vec<u32> = vec![1, 2, 3];
 
 创建过程宏时，其定义必须驻留在它们自己的具有特殊 crate 类型的 crate 中。这么做出于一些复杂的技术原因，将来我们希望能够消除这些限制。在示例 20-36 中展示了如何定义过程宏，其中 `some_attribute` 是一个使用特定宏变体的占位符。
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="20-36" file-name="src/lib.rs" caption="一个定义过程宏的例子">
 
 ```rust,ignore
 use proc_macro::TokenStream;
@@ -92,23 +94,25 @@ pub fn some_name(input: TokenStream) -> TokenStream {
 }
 ```
 
-<span class="caption">示例 20-36: 一个定义过程宏的例子</span>
+</Listing>
 
 定义过程宏的函数接收一个 `TokenStream` 作为输入并生成 `TokenStream` 作为输出。`TokenStream` 是定义于 `proc_macro` crate 里代表一系列 token 的类型，Rust 默认携带了`proc_macro` crate。这就是宏的核心：宏所处理的源代码组成了输入 `TokenStream`，宏生成的代码是输出 `TokenStream`。函数上还有一个属性；这个属性指明了我们创建的过程宏的类型。在同一 crate 中可以有多种的过程宏。
 
 让我们看看不同种类的程序宏。我们将从一个自定义的派生宏开始，然后解释使其他形式不同的小差异。
 
+<a id="how-to-write-a-custom-derive-macro"></a>
+
 ### 自定义 `derive` 宏
 
 让我们创建一个 `hello_macro` crate，其包含名为 `HelloMacro` 的 trait 和关联函数 `hello_macro`。不同于让用户为其每一个类型实现 `HelloMacro` trait，我们将会提供一个过程式宏以便用户可以使用 `#[derive(HelloMacro)]` 注解它们的类型来得到 `hello_macro` 函数的默认实现。该默认实现会打印 `Hello, Macro! My name is TypeName!`，其中 `TypeName` 为定义了 trait 的类型名。换言之，我们会创建一个 crate，使程序员能够写类似示例 20-37 中的代码。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="20-37" file-name="src/main.rs" caption="我们 crate 的用户所写的能够使用过程式宏的代码">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-37/src/main.rs}}
 ```
 
-<span class="caption">示例 20-37: 我们 crate 的用户所写的能够使用过程式宏的代码</span>
+</Listing>
 
 运行该代码将会打印 `Hello, Macro! My name is Pancakes!` 第一步是像下面这样新建一个库 crate：
 
@@ -118,23 +122,23 @@ $ cargo new hello_macro --lib
 
 接下来，会定义 `HelloMacro` trait 以及其关联函数：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing file-name="src/lib.rs" number="20-38" caption="一个我们会用于 `derive` 宏的简单 trait">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-38/hello_macro/src/lib.rs}}
 ```
 
-<span class="caption">示例 20-38: 一个我们会用于 `derive` 宏的简单 trait</span>
+</Listing>
 
 现在有了一个 trait 及其相关函数。此时，crate 用户可以像示例 20-39 那样实现该 trait 来达到期望的功能，像这样：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="20-39" file-name="src/main.rs" caption="如果用户手动编写了一个 `HelloMacro` trait 实现看起来如何">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-39/pancakes/src/main.rs}}
 ```
 
-<span class="caption">示例 20-39: 如果用户手动编写了一个 `HelloMacro` trait 实现看起来如何</span>
+</Listing>
 
 然而，他们需要为每一个想要与 `hello_macro` 一同使用的类型编写实现的代码块。我们希望免去他们的这份工作。
 
@@ -150,31 +154,35 @@ $ cargo new hello_macro_derive --lib
 
 我们需要声明 `hello_macro_derive` crate 为过程宏 (proc-macro) crate。我们还需要 `syn` 和 `quote` crate 中的功能，正如你即将看到的，需要将它们加到依赖中。将下面的代码加入到 `hello_macro_derive` 的 *Cargo.toml* 文件中。
 
-<span class="filename">文件名：hello_macro_derive/Cargo.toml</span>
+<Listing file-name="hello_macro_derive/Cargo.toml">
 
 ```toml
 {{#include ../listings/ch20-advanced-features/listing-20-40/hello_macro/hello_macro_derive/Cargo.toml:6:12}}
 ```
 
+</Listing>
+
 为定义一个过程式宏，请将示例 20-40 中的代码放在 `hello_macro_derive` crate 的 *src/lib.rs* 文件里面。注意这段代码在我们添加 `impl_hello_macro` 函数的定义之前是无法编译的。
 
-<span class="filename">文件名：hello_macro_derive/src/lib.rs</span>
+<Listing number="20-40" file-name="hello_macro_derive/src/lib.rs" caption="大多数过程式宏处理 Rust 代码时所需的代码">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-40/hello_macro/hello_macro_derive/src/lib.rs}}
 ```
 
-<span class="caption">示例 20-40: 大多数过程式宏处理 Rust 代码时所需的代码</span>
+</Listing>
 
 注意我们将代码分成了 `hello_macro_derive` 和 `impl_hello_macro` 两个函数，前者负责解析 `TokenStream`，后者负责转换语法树：这使得编写过程宏更加方便。几乎你看到或者创建的每一个过程宏的外部函数（这里是 `hello_macro_derive`）中的代码都跟这里是一样的。你放入内部函数（这里是 `impl_hello_macro`）中的代码根据你的过程宏的设计目的会有所不同。
 
-现在，我们已经引入了三个新的 crate：`proc_macro`、[syn] 和 [quote]。Rust 自带 `proc_macro` crate，因此无需将其加到 *Cargo.toml* 文件的依赖中。`proc_macro` crate 是编译器提供的 API，让我们能够在自己的代码中读取并操作 Rust 代码。
+我们引入了三个新的 crate，分别是 `proc_macro`、[`syn`][syn] 和 [`quote`][quote]。Rust 自带 `proc_macro` crate，因此无须将它加到 *Cargo.toml* 的依赖中。通过 `proc_macro`，我们可以在自己的代码中使用编译器提供的 API 来读取和操作 Rust 代码。
 
 `syn` crate 将字符串中的 Rust 代码解析成为一个可以操作的数据结构。`quote` crate 则将 `syn` 解析的数据结构转换回 Rust 代码。这些 crate 让解析任何我们所要处理的 Rust 代码变得更加简单：为 Rust 编写完整的解析器并不是一件简单的工作。
 
 当用户在一个类型上指定 `#[derive(HelloMacro)]` 时，`hello_macro_derive` 函数将会被调用。我们已使用 `proc_macro_derive` 注解该函数并指定名称 `HelloMacro`，该名称与我们的 trait 名称相匹配；这是大多数过程宏遵循的惯例。
 
 该函数首先将来自 `TokenStream` 的 `input` 转换为一个我们可以解释和操作的数据结构。这正是 `syn` 派上用场的地方。`syn` 中的 `parse` 函数获取一个 `TokenStream` 并返回一个表示解析出的 Rust 代码的 `DeriveInput` 结构体。示例 20-41 展示了从字符串 `struct Pancakes;` 中解析出来的 `DeriveInput` 结构体的相关部分：
+
+<Listing number="20-41" caption="解析示例 20-37 中带有宏属性的代码时得到的 `DeriveInput` 实例">
 
 ```rust,ignore
 DeriveInput {
@@ -196,7 +204,7 @@ DeriveInput {
 }
 ```
 
-<span class="caption">示例 20-41: 解析示例 20-37 中带有宏属性的代码时得到的 `DeriveInput` 实例</span>
+</Listing>
 
 该结构体的字段表明：我们解析出的 Rust 代码是一个类单元结构体，它的 `ident`（标识符，也就是名称）是 `Pancakes`。这个结构体里还有更多字段，用来描述各种 Rust 代码；更多信息请参见 [syn 中 `DeriveInput` 的文档][syn-docs]。
 
@@ -206,13 +214,13 @@ DeriveInput {
 
 现在我们有了将注解的 Rust 代码从 `TokenStream` 转换为 `DeriveInput` 实例的代码，让我们来创建在注解类型上实现 `HelloMacro` trait 的代码，如示例 20-42 所示。
 
-<span class="filename">文件名：hello_macro_derive/src/lib.rs</span>
+<Listing number="20-42" file-name="hello_macro_derive/src/lib.rs" caption="使用解析过的 Rust 代码实现 `HelloMacro` trait">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-42/hello_macro/hello_macro_derive/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 20-42: 使用解析过的 Rust 代码实现 `HelloMacro` trait</span>
+</Listing>
 
 我们会得到一个 `Ident` 结构体实例，其中包含了注解类型的名字（标识符），这个值来自 `ast.ident`。示例 20-41 中的结构体表明：当 `impl_hello_macro` 函数作用于示例 20-37 中的代码时，`ident` 字段的值就是 `"Pancakes"`。因此，在示例 20-42 中，`name` 变量会包含一个 `Ident` 结构体实例；当它被打印出来时，就是字符串 `"Pancakes"`，也就是示例 20-37 中那个结构体的名称。
 

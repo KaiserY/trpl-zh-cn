@@ -18,13 +18,13 @@ Rust 的 **闭包**（*closures*）是可以保存在变量中或作为参数传
 
 有很多种方式来实现这一点。例如，使用有 `Red` 和 `Blue` 两个变体的 `ShirtColor` 枚举（出于简单考虑限定为两种颜色）。我们使用 `Inventory` 结构体来代表公司的库存，它有一个类型为 `Vec<ShirtColor>` 的 `shirts` 字段表示库存中的衬衫的颜色。`Inventory` 上定义的 `giveaway` 方法获取免费衬衫得主所喜爱的颜色（如有），并返回其获得的衬衫的颜色。初始代码如示例 13-1 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-1" file-name="src/main.rs" caption="衬衫公司赠送场景">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-01/src/main.rs}}
 ```
 
-<span class="caption">示例 13-1：衬衫公司赠送场景</span>
+</Listing>
 
 `main` 函数中定义的 `store` 还剩下两件蓝衬衫和一件红衬衫，可以在限量版促销活动中赠送。我们通过调用 `giveaway` 方法，为一个期望红衬衫的用户和一个没有特定偏好的用户进行赠送。
 
@@ -50,13 +50,13 @@ Rust 的 **闭包**（*closures*）是可以保存在变量中或作为参数传
 
 类似于变量，如果我们希望增加代码的明确性和清晰度，可以添加类型注解，但代价是会使代码变得比严格必要的更冗长。为示例 13-1 中定义的闭包标注类型看起来如示例 13-2 中的定义一样。这个例子中，我们定义了一个闭包并将它保存在变量中，而不是像示例 13-1 那样在传参的地方定义它。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-2" file-name="src/main.rs" caption="为闭包的参数和返回值增加可选的类型注解">
 
 ```rust
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-02/src/main.rs:here}}
 ```
 
-<span class="caption">示例 13-2：为闭包的参数和返回值增加可选的类型注解</span>
+</Listing>
 
 有了类型注解，闭包的语法看起来就更像函数的语法了。如下是一个对其参数加一的函数的定义与拥有相同行为闭包语法的纵向对比。这里增加了一些空格来对齐相应部分。这展示了除了使用管道符（|，pipes）以及一些可选语法外，闭包语法与函数语法有多么地相似：
 
@@ -71,13 +71,13 @@ let add_one_v4 = |x|               x + 1  ;
 
 对于闭包定义，编译器会为每个参数和返回值推断出一个具体类型。例如，示例 13-3 展示了一个简短的闭包定义，该闭包仅仅返回作为参数接收到的值。除了作为示例用途外，这个闭包并不是很实用。注意这个定义没有增加任何类型注解。因为没有类型注解，我们可以使用任意类型来调用这个闭包，我们在这里第一次调用时使用了 `String` 类型。但是如果我们接着尝试使用整数来调用 `example_closure`，就会得到一个错误。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-3" file-name="src/main.rs" caption="尝试调用一个被推断为两个不同类型的闭包">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-03/src/main.rs:here}}
 ```
 
-<span class="caption">示例 13-3：尝试调用一个被推断为两个不同类型的闭包</span>
+</Listing>
 
 编译器给出如下错误：
 
@@ -93,13 +93,13 @@ let add_one_v4 = |x|               x + 1  ;
 
 在示例 13-4 中定义了一个捕获名为 `list` 的 vector 的不可变引用的闭包，因为只需不可变引用就能打印其值：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-4" file-name="src/main.rs" caption="定义并调用一个捕获不可变引用的闭包">
 
 ```rust
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-04/src/main.rs}}
 ```
 
-<span class="caption">示例 13-4：定义并调用一个捕获不可变引用的闭包</span>
+</Listing>
 
 这个示例也展示了变量可以绑定一个闭包定义，并且我们可以像使用函数名一样，使用变量名和括号来调用该闭包。
 
@@ -111,13 +111,13 @@ let add_one_v4 = |x|               x + 1  ;
 
 接下来在示例 13-5 中，我们修改闭包体让它向 `list` vector 增加一个元素。闭包现在捕获一个可变引用：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-5" file-name="src/main.rs" caption="定义并调用一个捕获可变引用的闭包">
 
 ```rust
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-05/src/main.rs}}
 ```
 
-<span class="caption">示例 13-5：定义并调用一个捕获可变引用的闭包</span>
+</Listing>
 
 代码可以编译、运行并打印：
 
@@ -131,13 +131,13 @@ let add_one_v4 = |x|               x + 1  ;
 
 当将闭包传递到一个新的线程时，这个技巧特别有用，因为它将数据的所有权移动到新线程中。我们将在第十六章讨论并发时详细讨论线程以及为什么你可能需要使用它们。不过现在，我们先简要探索一下如何使用需要 `move` 关键字的闭包来生成一个新线程。示例 13-6 展示了如何修改示例 13-4，以便在一个新线程中而不是在主线程中打印 vector：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-6" file-name="src/main.rs" caption="使用 `move` 来强制闭包为线程获取 `list` 的所有权">
 
 ```rust
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-06/src/main.rs}}
 ```
 
-<span class="caption">示例 13-6：使用 `move` 来强制闭包为线程获取 `list` 的所有权</span>
+</Listing>
 
 我们生成了一个新的线程，并给这个线程传递一个闭包作为参数来运行，闭包体打印出列表。在示例 13-4 中，闭包仅通过不可变引用捕获了 `list`，因为这是打印列表所需的最小访问权限。这个例子中，尽管闭包体依然只需要不可变引用，我们还是在闭包定义前写上 `move` 关键字，以确保 `list` 被移动到闭包中。如果主线程在对新线程调用 `join` 之前还执行其他操作，新线程可能在主线程剩余部分执行完之前结束，也可能是主线程先结束。如果主线程维护了 `list` 的所有权但却在新线程之前结束并且丢弃了 `list`，则在线程中的不可变引用将失效。因此，编译器要求 `list` 被移动到在新线程中运行的闭包中，这样引用就是有效的。试着移除 `move` 关键字，或者在闭包定义后在主线程中使用 `list`，看看你会得到什么编译器报错！
 
@@ -182,13 +182,13 @@ impl<T> Option<T> {
 
 现在让我们来看定义在 slice 上的标准库方法 `sort_by_key`，看看它与 `unwrap_or_else` 的区别，以及为什么 `sort_by_key` 使用 `FnMut` 而不是 `FnOnce` 作为 trait 约束。这个闭包以一个 slice 中当前被考虑的元素的引用作为参数，并返回一个可以排序的 `K` 类型的值。当你想按照 slice 中每个元素的某个属性进行排序时，这个函数非常有用。在示例 13-7 中，我们有一个 `Rectangle` 实例的列表，并使用 `sort_by_key` 按 `Rectangle` 的 `width` 属性对它们从低到高排序：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-7" file-name="src/main.rs" caption="使用 `sort_by_key` 按宽度对长方形排序">
 
 ```rust
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-07/src/main.rs}}
 ```
 
-<span class="caption">示例 13-7：使用  `sort_by_key` 对长方形按宽度排序</span>
+</Listing>
 
 代码输出：
 
@@ -200,13 +200,13 @@ impl<T> Option<T> {
 
 相比之下，示例 13-8 展示了一个只实现了 `FnOnce` trait 的闭包的例子，因为它从环境中移出了一个值。编译器不允许我们在 `sort_by_key` 中使用这个闭包：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-8" file-name="src/main.rs" caption="尝试在 `sort_by_key` 上使用一个 `FnOnce` 闭包">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-08/src/main.rs}}
 ```
 
-<span class="caption">示例 13-8：尝试在 `sort_by_key` 上使用一个 `FnOnce` 闭包</span>
+</Listing>
 
 这是一个刻意构造的、复杂且无效的方式，试图统计在对 `list` 进行排序时 `sort_by_key` 调用闭包的次数。该代码试图通过将闭包环境中的 `value`（一个 `String`）插入 `sort_operations` vector 来实现计数。闭包捕获了 `value`，然后通过将 `value` 的所有权转移给 `sort_operations` vector 的方式将其移出闭包。这个闭包只能被调用一次；尝试第二次调用它将无法工作，因为这时 `value` 已经不在闭包的环境中，无法被再次插入 `sort_operations` 中！因而，这个闭包只实现了 `FnOnce`。当我们尝试编译此代码时，会出现错误提示：`value` 不能从闭包中移出，因为闭包必须实现 `FnMut`：
 
@@ -216,13 +216,13 @@ impl<T> Option<T> {
 
 报错指向了闭包体中将 `value` 移出环境的那一行。要修复此问题，我们需要修改闭包体，使其不会将值移出环境。在环境中维护一个计数器，并在闭包体中递增其值，是计算闭包被调用次数的一个更直观的方法。示例 13-9 中的闭包可以在 `sort_by_key` 中使用，因为它只捕获了 `num_sort_operations` 计数器的可变引用，因此可以被多次调用：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-9" file-name="src/main.rs" caption="`sort_by_key` 可以接受 `FnMut` 闭包">
 
 ```rust
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-09/src/main.rs}}
 ```
 
-<span class="caption">示例 13-9：允许在 `sort_by_key` 上使用一个  `FnMut`  闭包</span>
+</Listing>
 
 当定义或使用涉及闭包的函数或类型时，`Fn` trait 十分重要。在下个小节中，我们将讨论迭代器。许多迭代器方法都接收闭包参数，因此在继续前，请记住这些闭包的细节！
 

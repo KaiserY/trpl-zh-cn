@@ -4,23 +4,23 @@
 
 现在我们要增加读取由 `file_path` 命令行参数指定的文件的功能。首先，需要一个用来测试的示例文件：我们会用一个拥有多行少量文本且有一些重复单词的文件。示例 12-3 是一首艾米莉·狄金森（Emily Dickinson）的诗，它正适合这个工作！在项目根目录创建一个文件 *poem.txt*，并输入诗 "I'm nobody! Who are you?"：
 
-<span class="filename">文件名：poem.txt</span>
+<Listing number="12-3" file-name="poem.txt" caption="艾米莉·狄金森的诗 “I’m nobody! Who are you?”，一个好的测试用例">
 
 ```text
 {{#include ../listings/ch12-an-io-project/listing-12-03/poem.txt}}
 ```
 
-<span class="caption">示例 12-3：艾米莉·狄金森的诗 “I’m nobody! Who are you?”，一个好的测试用例</span>
+</Listing>
 
 有了文本之后，编辑 *src/main.rs* 并添加读取文件的代码，如示例 12-4 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="12-4" file-name="src/main.rs" caption="读取第二个参数所指定的文件内容">
 
 ```rust,should_panic,noplayground
 {{#rustdoc_include ../listings/ch12-an-io-project/listing-12-04/src/main.rs:here}}
 ```
 
-<span class="caption">示例 12-4：读取第二个参数所指定的文件内容</span>
+</Listing>
 
 首先，我们增加了一个 `use` 语句来引入标准库中的相关部分：我们需要 `std::fs` 来处理文件。
 

@@ -12,11 +12,13 @@
 
 可以使用 `new` 创建一个空的 `HashMap`，并使用 `insert` 增加元素。在示例 8-20 中我们记录两支队伍的分数，分别是**蓝队**和**黄队**。蓝队开始有 10 分而黄队开始有 50 分：
 
+<Listing number="8-20" caption="新建一个哈希 map 并插入一些键值对">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-20/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-20：新建一个哈希 map 并插入一些键值对</span>
+</Listing>
 
 注意必须首先 `use` 标准库中集合部分的 `HashMap`。在这三个常用集合中，`HashMap` 是最不常用的，所以并没有被 prelude 自动引用。标准库中对 `HashMap` 的支持也相对较少，例如，并没有内建的构建宏。
 
@@ -26,11 +28,13 @@
 
 可以通过 `get` 方法并提供对应的键来从哈希 map 中获取值，如示例 8-21 所示：
 
+<Listing number="8-21" caption="访问哈希 map 中储存的蓝队分数">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-21/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-21：访问哈希 map 中储存的蓝队分数</span>
+</Listing>
 
 这里，`score` 是与蓝队分数相关的值，应为 `10`。`get` 方法返回 `Option<&V>`，如果某个键在哈希 map 中没有对应的值，`get` 会返回 `None`。程序中通过调用 `copied` 方法来获取一个 `Option<i32>` 而不是 `Option<&i32>`，接着调用 `unwrap_or` 在  `scores` 中没有该键所对应的项时将其设置为零。
 
@@ -53,11 +57,13 @@ Blue: 10
 
 对于像 `i32` 这样的实现了 `Copy` trait 的类型，其值可以拷贝进哈希 map。对于像 `String` 这样拥有所有权的值，其值将被移动而哈希 map 会成为这些值的所有者，如示例 8-22 所示：
 
+<Listing number="8-22" caption="展示一旦键值对被插入后就为哈希 map 所拥有">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-22/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-22：展示一旦键值对被插入后就为哈希 map 所拥有</span>
+</Listing>
 
 当 `insert` 调用将 `field_name` 和 `field_value` 移动到哈希 map 中后，将不能使用这两个绑定。
 
@@ -73,11 +79,13 @@ Blue: 10
 
 如果我们插入了一个键值对，接着用相同的键插入一个不同的值，与这个键相关联的旧值将被替换。即便示例 8-23 中的代码调用了两次 `insert`，哈希 map 也只会包含一个键值对，因为两次都是对蓝队的键插入的值：
 
+<Listing number="8-23" caption="替换以特定键储存的值">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-23/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-23：替换以特定键储存的值</span>
+</Listing>
 
 这会打印出 `{"Blue": 25}`。原始的值 `10` 则被覆盖了。
 
@@ -89,11 +97,13 @@ Blue: 10
 
 Hash map 为这种场景提供了一个特殊的 API，叫做 `entry`，它接收你想检查的键作为参数。`entry` 方法的返回值是一个名为 `Entry` 的枚举，它表示一个可能存在、也可能不存在的值。假设我们想检查黄队这个键是否已经有关联的值。如果没有，就插入值 `50`；蓝队也是同样的处理方式。使用 `entry` API 的代码如示例 8-24 所示。
 
+<Listing number="8-24" caption="使用 `entry` 方法只在键没有对应一个值时插入">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-24/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-24：使用 `entry` 方法只在键没有对应一个值时插入</span>
+</Listing>
 
 `Entry` 上的 `or_insert` 方法被定义为：如果对应 `Entry` 的键已经存在，就返回该值的可变引用；如果不存在，就把参数作为这个键的新值插入，并返回这个新值的可变引用。这比我们自己手写逻辑要清晰得多，而且和借用检查器的配合也更好。
 
@@ -103,11 +113,13 @@ Hash map 为这种场景提供了一个特殊的 API，叫做 `entry`，它接�
 
 另一个常见的哈希 map 的应用场景是找到一个键对应的值并根据旧的值更新它。例如，示例 8-25 中的代码计数一些文本中每一个单词分别出现了多少次。我们使用哈希 map 以单词作为键并递增其值来记录我们遇到过几次这个单词。如果是第一次看到某个单词，就先插入值 `0`。
 
+<Listing number="8-25" caption="通过哈希 map 储存单词和计数来统计出现次数">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-25/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-25：通过哈希 map 储存单词和计数来统计出现次数</span>
+</Listing>
 
 这会打印出 `{"world": 2, "hello": 1, "wonderful": 1}`。你可能会看到相同的键值对以不同的顺序打印：回忆一下[“访问哈希 map 中的值”][access]部分中提到遍历哈希 map 会以任意顺序进行。
 

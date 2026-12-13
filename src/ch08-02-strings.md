@@ -18,39 +18,47 @@
 
 很多 `Vec<T>` 上可用的操作在 `String` 中同样可用，事实上 `String` 被实现为一个带有一些额外保证、限制和功能的字节 vector 的封装。其中一个同样作用于 `Vec<T>` 和 `String` 函数的例子是用来新建一个实例的 `new` 函数，如示例 8-11 所示。
 
+<Listing number="8-11" caption="新建一个空的 `String`">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-11/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-11：新建一个空的 `String`</span>
+</Listing>
 
 这新建了一个叫做 `s` 的空的字符串，接着我们可以向其中加载数据。通常字符串会有初始数据，因为我们希望一开始就有这个字符串。为此，可以使用 `to_string` 方法，它能用于任何实现了 `Display` trait 的类型，比如字符串字面值。示例 8-12 展示了两个例子。
+
+<Listing number="8-12" caption="使用 `to_string` 方法从字符串字面值创建 `String`">
 
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-12/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-12：使用 `to_string` 方法从字符串字面值创建 `String`</span>
+</Listing>
 
 这些代码会创建包含 `initial contents` 的字符串。
 
 也可以使用 `String::from` 函数来从字符串字面值创建 `String`。示例 8-13 中的代码等同于使用 `to_string`。
 
+<Listing number="8-13" caption="使用 `String::from` 函数从字符串字面值创建 `String`">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-13/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-13：使用 `String::from` 函数从字符串字面值创建 `String`</span>
+</Listing>
 
 因为字符串应用广泛，这里有很多不同的用于字符串的通用 API 可供选择。其中一些可能看起来多余，不过都有其用武之地！在这个例子中，`String::from` 和 `.to_string` 最终做了完全相同的工作，所以如何选择就是代码风格与可读性的问题了。
 
 记住字符串是 UTF-8 编码的，所以可以包含任何经过正确编码的数据，如示例 8-14 所示。
 
+<Listing number="8-14" caption="在字符串中储存不同语言的问候语">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-14/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-14：在字符串中储存不同语言的问候语</span>
+</Listing>
 
 所有这些都是有效的 `String` 值。
 
@@ -64,29 +72,35 @@
 
 可以通过 `push_str` 方法来附加字符串 slice，从而使 `String` 变长，如示例 8-15 所示。
 
+<Listing number="8-15" caption="使用 `push_str` 方法向 `String` 附加字符串 slice">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-15/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-15：使用 `push_str` 方法向 `String` 附加字符串 slice</span>
+</Listing>
 
 执行这两行代码之后，`s` 将会包含 `foobar`。`push_str` 方法采用字符串 slice，因为我们并不需要获取参数的所有权。例如，示例 8-16 中我们希望在将 `s2` 的内容附加到 `s1` 之后还能使用它。
+
+<Listing number="8-16" caption="将字符串 slice 的内容附加到 `String` 后使用它">
 
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-16/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-16：将字符串 slice 的内容附加到 `String` 后使用它</span>
+</Listing>
 
 如果 `push_str` 方法获取了 `s2` 的所有权，就不能在最后一行打印出其值了。好在代码如我们期望那样工作！
 
 `push` 方法被定义为获取一个单独的字符作为参数，并附加到 `String` 中。示例 8-17 展示了使用 `push` 方法将字母 `l` 加入 `String` 的代码。
 
+<Listing number="8-17" caption="使用 `push` 将一个字符加入 `String` 值中">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-17/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-17：使用 `push` 将一个字符加入 `String` 值中</span>
+</Listing>
 
 执行这些代码之后，`s` 将会包含 `lol`。
 
@@ -96,11 +110,13 @@
 
 通常你会希望将两个已知的字符串合并在一起。一种办法是像这样使用 `+` 运算符，如示例 8-18 所示。
 
+<Listing number="8-18" caption="使用 `+` 运算符将两个 `String` 值合并到一个新的 `String` 值中">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-18/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-18：使用 `+` 运算符将两个 `String` 值合并到一个新的 `String` 值中</span>
+</Listing>
 
 执行完这些代码之后，字符串 `s3` 将会包含 `Hello, world!`。`s1` 在相加后不再有效的原因，和使用 `s2` 的引用的原因，与使用 `+` 运算符时调用的函数签名有关。`+` 运算符使用了 `add` 函数，这个函数签名看起来像这样：
 
@@ -134,11 +150,13 @@ fn add(self, s: &str) -> String {
 
 在很多语言中，通过索引来引用字符串中的单独字符是有效且常见的操作。然而在 Rust 中，如果你尝试使用索引语法访问 `String` 的一部分，会出现一个错误。考虑一下如示例 8-19 中所示的无效代码。
 
+<Listing number="8-19" caption="尝试对字符串使用索引语法">
+
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-19/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-19：尝试对字符串使用索引语法</span>
+</Listing>
 
 这段代码会导致如下错误：
 

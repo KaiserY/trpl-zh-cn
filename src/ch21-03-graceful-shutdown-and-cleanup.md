@@ -12,13 +12,13 @@
 
 现在开始为线程池实现 `Drop`。当线程池被丢弃时，应该 join 所有线程以确保它们完成其操作。示例 21-22 展示了 `Drop` 实现的第一次尝试；这些代码还不能够编译：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-22" file-name="src/lib.rs" caption="当线程池离开作用域时 join 每个线程">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-22/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-22: 当线程池离开作用域时 join 每个线程</span>
+</Listing>
 
 这里首先遍历线程池中的每个 `worker`。之所以使用 `&mut`，是因为 `self` 是一个可变引用，而且我们还需要修改 `worker`。对于每个 `worker`，我们都会打印一条消息，说明该 `Worker` 实例正在关闭，然后对这个 `Worker` 实例中的线程调用 `join`。如果 `join` 调用失败，就用 `unwrap` 让 Rust panic，进入一种不够优雅的关闭方式。
 
@@ -34,11 +34,13 @@
 
 因此我们需要像下面这样更新 `ThreadPool` 的 `drop` 实现：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing file-name="src/lib.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch21-web-server/no-listing-04-update-drop-definition/src/lib.rs:here}}
 ```
+
+</Listing>
 
 这解决了编译器错误，而且不需要对我们的代码做任何其他修改。注意，因为 `drop` 可能在 panic 过程中被调用，这里的 `unwrap` 也可能再次 panic，造成双重 panic，并立刻让程序崩溃，中断正在进行的清理。对于示例程序来说这没问题，但在生产代码中并不推荐这样做。
 
@@ -50,33 +52,33 @@
 
 首先修改 `ThreadPool` 的 `drop` 实现在等待线程结束前显式地丢弃 `sender`。示例 21-23 展示了 `ThreadPool` 显式丢弃 `sender` 所作的修改。与处理线程时不同，这里**确实**需要使用 `Option`，以便能够使用 `Option::take` 将 `sender` 从 `ThreadPool` 中移出。
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-23" file-name="src/lib.rs" caption="在 join `Worker` 线程之前显式丢弃 `sender`">
 
 ```rust,noplayground,not_desired_behavior
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-23/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-23: 在 join `Worker` 线程之前显式丢弃 `sender`</span>
+</Listing>
 
 丢弃 `sender` 会关闭信道，这表明不会有更多的消息被发送。这时 `Worker` 实例中的无限循环中的所有 `recv` 调用都会返回错误。在示例 21-24 中，我们修改 `Worker` 循环在这种情况下优雅地退出，这意味着当 `ThreadPool` 的 `drop` 实现调用 `join` 时线程会结束。
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-24" file-name="src/lib.rs" caption="当 `recv` 返回错误时显式跳出循环">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-24/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-24: 当 `recv` 返回错误时显式跳出循环</span>
+</Listing>
 
 为了实践这些代码，如示例 21-25 所示修改 `main` 在优雅停机服务端之前只接受两个请求：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-25" file-name="src/main.rs" caption="在处理两个请求之后通过退出循环来停止服务端">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-25/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-25: 在处理两个请求之后通过退出循环来停止服务端</span>
+</Listing>
 
 你不会希望真实世界的 web 服务端只处理两次请求就停机了，这只是为了展示优雅停机和清理处于正常工作状态。
 
@@ -110,17 +112,21 @@ Shutting down worker 3
 
 如下是完整的代码参考：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing file-name="src/main.rs">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch21-web-server/no-listing-07-final-code/src/main.rs}}
 ```
 
-<span class="filename">文件名：src/lib.rs</span>
+</Listing>
+
+<Listing file-name="src/lib.rs">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/no-listing-07-final-code/src/lib.rs}}
 ```
+
+</Listing>
 
 我们还能做得更多！如果你希望继续增强这个项目，如下是一些点子：
 

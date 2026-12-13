@@ -2,9 +2,9 @@
 
 [ch01-02-hello-world.md](https://github.com/rust-lang/book/blob/d46785983db2d2f94ca3d571db2cfbad0f5ad3e6/src/ch01-02-hello-world.md)
 
-既然安装好了 Rust，是时候来编写第一个 Rust 程序了。当学习一门新语言的时候，使用该语言在屏幕上打印 `Hello, world!` 是一项传统，我们将沿用这一传统！
+既然已经安装好了 Rust，是时候编写你的第一个 Rust 程序了！学习一门新语言时，按惯例我们会先写一个小程序，在屏幕上打印 `Hello, world!`。这里也不例外。
 
-> 注意：本书假设你熟悉基本的命令行操作。Rust 对于你的编辑器、工具，以及代码位于何处并没有特定的要求，如果你更倾向于使用集成开发环境（IDE），而不是命令行，请尽管使用你喜欢的 IDE。目前很多 IDE 都在一定程度上支持 Rust；查看 IDE 文档以了解更多细节。Rust 团队一直致力于借助 `rust-analyzer` 提供强大的 IDE 支持。详见[附录 D][devtools]<!-- ignore -->。
+> 注意：本书假设你熟悉基本的命令行操作。Rust 对你使用的编辑器、工具以及存放代码的位置都没有特别的要求。如果你更习惯用集成开发环境（IDE），尽管使用自己喜欢的 IDE。如今，许多 IDE 都在一定程度上支持 Rust，详情请查阅相应的文档。Rust 团队一直致力于通过 `rust-analyzer` 为 IDE 提供出色的 Rust 支持。详见[附录 D][devtools]<!-- ignore -->。
 
 <a id="creating-a-project-directory"></a>
 
@@ -40,9 +40,7 @@ $ cd hello_world
 
 现在打开刚创建的 *main.rs* 文件，输入示例 1-1 中的代码。
 
-<figure class="listing">
-
-<span class="file-name">文件名：main.rs</span>
+<Listing number="1-1" file-name="main.rs" caption="一个打印 `Hello, world!` 的程序">
 
 ```rust
 fn main() {
@@ -50,9 +48,7 @@ fn main() {
 }
 ```
 
-<figcaption>示例 1-1：一个打印 `Hello, world!` 的程序</figcaption>
-
-</figure>
+</Listing>
 
 
 保存文件，并回到当前目录为 *~/projects/hello_world* 的终端窗口。在 Linux 或 macOS 上，输入如下命令，编译并运行文件：
@@ -91,7 +87,7 @@ fn main() {
 
 函数体被包裹在 `{}` 中。Rust 要求所有函数体都要用花括号包裹起来。一般来说，将左花括号与函数声明置于同一行并以空格分隔，是良好的代码风格。
 
-> 注：如果你希望在 Rust 项目中保持一种标准风格，可以使用名为 `rustfmt` 的自动格式化工具将代码格式化为特定的风格（更多内容详见[附录 D][devtools] 中的 `rustfmt`<!-- ignore -->）。Rust 团队已经在标准的 Rust 发行版中包含了这个工具，就像 `rustc` 一样。所以它应该已经安装在你的电脑中了！
+> 注意：如果你希望 Rust 项目的代码风格保持一致，可以用 `rustfmt` 自动格式化代码（详见[附录 D][devtools] 中关于 `rustfmt` 的介绍<!-- ignore -->）。和 `rustc` 一样，`rustfmt` 随 Rust 标准发行版一起提供，所以你的电脑上应该已经装好它了！
 
 在 `main` 函数体中有如下代码：
 

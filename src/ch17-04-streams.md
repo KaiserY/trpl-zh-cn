@@ -1,3 +1,5 @@
+<a id="streams"></a>
+
 ## Stream：按顺序出现的 Future
 
 [ch17-04-streams.md](https://github.com/rust-lang/book/blob/2c56b53dfb99d0c3eca23b36e37fb0638eb57dbe/src/ch17-04-streams.md)
@@ -8,17 +10,13 @@
 
 Rust 中迭代器和 stream 的这种相似性意味着，我们实际上可以从任意迭代器创建一个 stream。和使用迭代器一样，我们也可以通过调用 stream 的 `next` 方法，再等待其输出，来处理它，如示例 17-21 所示。不过这段代码暂时还编译不过。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-21" caption="从迭代器创建一个 stream，并打印出其中的值" file-name="src/main.rs">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-21/src/main.rs:stream}}
 ```
 
-<figcaption>示例 17-21：从迭代器创建一个 stream，并打印出其中的值</figcaption>
-
-</figure>
+</Listing>
 
 我们从一个数字数组开始，把它转换为迭代器，然后调用 `map` 把其中所有值都翻倍。接着再使用 `trpl::stream_from_iter` 函数，把这个迭代器转换成一个 stream。最后，我们用 `while let` 循环，在 stream 中的值陆续到达时逐个处理它们。
 
@@ -60,17 +58,13 @@ help: there is a method `try_next` with a similar name
 
 修复这个编译错误的方式，就是像示例 17-22 那样，添加一条 `use trpl::StreamExt` 语句。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-22" caption="成功把迭代器作为 stream 的基础来使用" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-22/src/main.rs:all}}
 ```
 
-<figcaption>示例 17-22：成功把迭代器作为 stream 的基础来使用</figcaption>
-
-</figure>
+</Listing>
 
 把这些部分拼起来之后，这段代码就会按我们想要的方式工作！更重要的是，既然我们已经把 `StreamExt` 引入作用域，就也能像使用迭代器时那样，使用它提供的整套工具方法。
 

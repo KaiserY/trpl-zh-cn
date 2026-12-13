@@ -34,17 +34,13 @@ $ cargo add trpl
 
 让我们开始编写一个函数，它获取一个网页 URL 作为参数，请求该 URL 并返回标题元素的文本（见示例 17-1）。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-1" file-name="src/main.rs" caption="定义一个 async 函数来获取一个 HTML 页面的标题元素">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-01/src/main.rs:all}}
 ```
 
-<figcaption>示例 17-1：定义一个 async 函数来获取一个 HTML 页面的标题元素</figcaption>
-
-</figure>
+</Listing>
 
 首先，我们定义了一个名为 `page_title` 的函数，并用 `async` 关键字标记它。然后使用 `trpl::get` 函数抓取传入的 URL，再用 `await` 关键字等待响应。为了得到 `response` 的文本，我们调用它的 `text` 方法，并再次使用 `await` 进行等待。这两个步骤都是异步的。对于 `get` 函数来说，我们必须等待服务器先把响应的第一部分发回来，其中包括 HTTP headers、cookies 等，这些内容可以和响应体分开发送。尤其当响应体很大时，全部数据到达可能要花上一些时间。由于我们必须等待响应*完整*到达，`text` 方法自然也是 async 的。
 
@@ -56,17 +52,13 @@ $ cargo add trpl
 
 注意，Rust 的 `await` 关键字放在要等待的表达式*后面*，而不是前面。也就是说，它是一个 *postfix keyword*（后缀关键字）。如果你在其他语言里用过 async，这一点可能和你的习惯不同；但在 Rust 中，这种设计会让链式方法调用更易读。因此，我们可以把 `page_title` 的函数体改写成在 `trpl::get` 和 `text` 调用之间插入 `await` 的链式写法，如示例 17-2 所示：
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-2" file-name="src/main.rs" caption="使用 `await` 关键字的链式调用">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-02/src/main.rs:chaining}}
 ```
 
-<figcaption>示例 17-2：使用 `await` 关键字的链式调用</figcaption>
-
-</figure>
+</Listing>
 
 这样我们就成功编写了第一个异步函数！在我们向 `main` 加入一些代码调用它之前，让我们再多了解下我们写了什么以及它的意义。
 
@@ -99,21 +91,19 @@ fn page_title(url: &str) -> impl Future<Output = Option<String>> {
 
 现在我们可以在 `main` 中调用 `page_title`。
 
+<a id="determining-a-single-pages-title"></a>
+
 ### 使用运行时执行异步函数
 
 首先，我们只获取单个页面的标题，如示例 17-3 所示。不幸的是，这段代码还不能编译。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-3" file-name="src/main.rs" caption="在 `main` 中通过一个用户提供的参数调用 `page_title` 函数">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-03/src/main.rs:main}}
 ```
 
-<figcaption>示例 17-3：在 `main` 中通过一个用户提供的参数调用 `page_title` 函数</figcaption>
-
-</figure>
+</Listing>
 
 我们沿用了第十二章[“接受命令行参数”][cli-args]一节中获取命令行参数的模式。然后把 URL 参数传给 `page_title`，再等待它的结果。由于 future 产出的值是 `Option<String>`，我们使用 `match` 表达式来根据页面是否含有 `<title>` 打印不同的信息。
 
@@ -141,17 +131,15 @@ error[E0752]: `main` function is not allowed to be `async`
 
 我们当然可以把 `page_title` 返回的 future 直接传给 `block_on`，并在它完成后对得到的 `Option<String>` 进行匹配，就像我们在示例 17-3 中本来打算做的那样。不过，本章的大部分例子里（以及现实中的大多数 async 代码里），我们都不止会进行一次异步函数调用，因此我们改为传入一个 `async` 块，并在其中显式等待 `page_title` 的结果，如示例 17-4 所示。
 
-<figure class="listing">
+<Listing number="17-4" caption="使用 `trpl::block_on` 等待一个 async 代码块" file-name="src/main.rs">
 
-<span class="file-name">文件名：src/main.rs</span>
+<!-- should_panic,noplayground because mdbook test does not pass args -->
 
 ```rust,should_panic,noplayground
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-04/src/main.rs:run}}
 ```
 
-<figcaption>示例 17-4：使用 `trpl::block_on` 等待一个 async 代码块</figcaption>
-
-</figure>
+</Listing>
 
 当我们运行这段代码时，就会得到一开始期待的行为：
 
@@ -181,13 +169,13 @@ The title for https://www.rust-lang.org was
 
 现在让我们把这些部分组合起来，看看如何编写并发代码。
 
+<a id="racing-our-two-urls-against-each-other"></a>
+
 ### 让两个 URL 并发竞争
 
 在示例 17-5 中，我们会对从命令行传入的两个不同 URL 分别调用 `page_title`，并选出最先完成的那个 future。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-5" caption="分别对两个 URL 调用 `page_title`，看哪个调用先返回" file-name="src/main.rs">
 
 <!-- should_panic,noplayground because mdbook does not pass args -->
 
@@ -195,9 +183,7 @@ The title for https://www.rust-lang.org was
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-05/src/main.rs:all}}
 ```
 
-<figcaption>示例 17-5：对两个 URL 调用 `page_title`，看谁先返回</figcaption>
-
-</figure>
+</Listing>
 
 我们首先分别对用户提供的两个 URL 调用 `page_title`。随后把得到的 future 保存到 `title_fut_1` 和 `title_fut_2` 中。记住，它们此时还什么都没做，因为 future 是惰性的，而我们也还没有等待它们。接着我们把这些 future 传给 `trpl::select`，它会返回一个值，用来表明传入的 future 中哪一个最先完成。
 

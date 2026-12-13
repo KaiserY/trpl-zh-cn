@@ -1,5 +1,6 @@
 [book]
 title = "Rust 程序设计语言 简体中文版"
+language = "zh-CN"
 authors = [
     "Steve Klabnik",
     "Carol Nichols",
@@ -50,6 +51,17 @@ pdf = true
 section-number = true
 rust-book = true
 optional = true
+
+[preprocessor.trpl-note]
+command = "cargo run --quiet --locked --manifest-path packages/mdbook-trpl/Cargo.toml --bin mdbook-trpl-note"
+renderers = ["html"]
+
+[preprocessor.trpl-listing]
+command = "cargo run --quiet --locked --manifest-path packages/mdbook-trpl/Cargo.toml --bin mdbook-trpl-listing"
+renderers = ["html"]
+
+[build]
+extra-watch-dirs = ["packages/mdbook-trpl/src"]
 
 [rust]
 edition = "2024"

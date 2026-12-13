@@ -8,13 +8,13 @@
 
 在示例 12-6 中，我们增加了一些代码获取一个 `String` 类型的 slice 并创建一个 `Config` 结构体的实例，它们索引 slice 中的值并克隆这些值以便 `Config` 结构体可以拥有这些值。在示例 13-17 中重现了第十二章结尾示例 12-23 中 `Config::build` 函数的实现：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-17" file-name="src/main.rs" caption="重现示例 12-23 的 `Config::build` 函数">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch13-functional-features/listing-12-23-reproduced/src/main.rs:ch13}}
 ```
 
-<span class="caption">示例 13-17：重现示例 12-23 的 `Config::build` 函数</span>
+</Listing>
 
 当时我们说过不必担心低效的 `clone` 调用，因为我们以后会将其移除。好吧，就是现在！
 
@@ -36,25 +36,25 @@
 
 首先我们修改第十二章结尾示例 12-24 中的 `main` 函数的开头为示例 13-18 中的代码。在更新 `Config::build` 之前这些代码还不能编译：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-18" file-name="src/main.rs" caption="将 `env::args` 的返回值传递给 `Config::build`">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-18/src/main.rs:here}}
 ```
 
-<span class="caption">示例 13-18：将 `env::args` 的返回值传递给 `Config::build`</span>
+</Listing>
 
 `env::args` 函数返回一个迭代器！不同于将迭代器的值收集到一个 vector 中接着传递一个 slice 给 `Config::build`，现在我们直接将 `env::args` 返回的迭代器的所有权传递给 `Config::build`。
 
 接下来需要更新 `Config::build` 的定义。在 I/O 项目的 *src/main.rs* 中，将 `Config::build` 的签名改为如示例 13-19 所示。这仍然不能编译因为我们还需更新函数体。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-19" file-name="src/main.rs" caption="以迭代器作为参数更新 `Config::build` 的签名">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-19/src/main.rs:here}}
 ```
 
-<span class="caption">示例 13-19：以迭代器作为参数更新 `Config::build` 的签名</span>
+</Listing>
 
 `env::args` 函数的标准库文档显示，它返回的迭代器的类型为 `std::env::Args`，并且这个类型实现了 `Iterator` trait 并返回 `String` 值。
 
@@ -68,13 +68,13 @@
 
 接下来，我们将修改 `Config::build` 的函数体。因为 `args` 实现了 `Iterator` trait，因此我们知道可以对其调用 `next` 方法！示例 13-20 更新了示例 12-23 中的代码，以使用 `next` 方法：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="13-20" file-name="src/main.rs" caption="修改 `Config::build` 的函数体来使用迭代器方法">
 
 ```rust,ignore,noplayground
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-20/src/main.rs:here}}
 ```
 
-<span class="caption">示例 13-20：修改 `Config::build` 的函数体来使用迭代器方法</span>
+</Listing>
 
 请记住 `env::args` 返回值的第一个值是程序的名称。我们希望忽略它并获取下一个值，所以首先调用 `next` 且不对其返回值做任何操作。然后，我们再次调用 `next` 来获取要放入 `Config` 结构体的 `query` 字段的值。如果 `next` 返回 `Some`，使用 `match` 来提取其值。如果它返回 `None`，则意味着没有提供足够的参数并通过 `Err` 值提早返回。我们对 `file_path` 的值也进行同样的操作。
 
@@ -84,23 +84,23 @@
 
 I/O 项目中其他可以利用迭代器的地方是 `search` 函数，示例 13-21 中重现了第十二章结尾示例 12-19 中此函数的定义：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="13-21" file-name="src/lib.rs" caption="示例 12-19 中 `search` 函数的定义">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch12-an-io-project/listing-12-19/src/lib.rs:ch13}}
 ```
 
-<span class="caption">示例 13-21：示例 12-19 中 `search` 函数的定义</span>
+</Listing>
 
 可以通过使用迭代器适配器方法来编写更简明的代码。这样做还可以避免使用一个可变的中间 `results` vector。函数式编程风格倾向于最小化可变状态的数量来使代码更清晰。去除可变状态可能会使未来的并行搜索优化变得更容易，因为我们不必管理对 `results` vector 的并发访问。示例 13-22 展示了这一变化：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="13-22" file-name="src/lib.rs" caption="在 `search` 函数实现中使用迭代器适配器">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch13-functional-features/listing-13-22/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 13-22：在 `search` 函数实现中使用迭代器适配器</span>
+</Listing>
 
 回忆一下，`search` 函数的目的是返回所有 `contents` 中包含 `query` 的行。类似于示例 13-16 中的 `filter` 例子，这段代码使用 `filter` 适配器来保留 `line.contains(query)` 返回 `true` 的行。接着使用 `collect` 将匹配行收集到另一个 vector 中。这样就容易多了！尝试对 `search_case_insensitive` 函数做出同样的使用迭代器方法的修改吧。
 

@@ -10,11 +10,13 @@
 
 让我们来看一个例子：当我们试图在 Rust 要求使用不可反驳模式的地方使用可反驳模式，以及反过来时，会发生什么。示例 19-8 展示了一个 `let` 语句，不过我们给它写了模式 `Some(x)`，这是一个可反驳模式。正如你可能已经猜到的，这段代码不会通过编译。
 
+<Listing number="19-8" caption="尝试在 `let` 中使用可反驳模式">
+
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-08/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-8: 尝试在 `let` 中使用可反驳模式</span>
+</Listing>
 
 如果 `some_option_value` 的值是 `None`，它就无法匹配模式 `Some(x)`，这说明该模式是可反驳的。然而，`let` 语句只能接受不可反驳模式，因为当值是 `None` 时，这段代码并没有什么合法的后续操作可做。在编译期，Rust 会抱怨我们试图在要求不可反驳模式的地方使用可反驳模式：
 
@@ -26,19 +28,23 @@
 
 如果在某个需要不可反驳模式的地方却有一个可反驳模式，我们可以通过修改使用该模式的代码来修复这个问题：不用 `let`，而改用 `let...else`。这样一来，如果模式不匹配，大括号中的代码就会处理该值。示例 19-9 展示了如何修复示例 19-8 中的代码。
 
+<Listing number="19-9" caption="用 `let...else` 和一个带可反驳模式的代码块来代替 `let`">
+
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-09/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-9: 用 `let...else` 和一个带可反驳模式的代码块来代替 `let`</span>
+</Listing>
 
 我们给这段代码留出了一条退路！现在这段代码是完全合法的。不过这也意味着，我们不能在这里使用不可反驳模式而不收到警告。如果我们给 `let...else` 一个总能匹配的模式，比如示例 19-10 中的 `x`，编译器就会发出警告。
+
+<Listing number="19-10" caption="尝试在 `let...else` 中使用不可反驳模式">
 
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-10/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-10: 尝试在 `let...else` 中使用不可反驳模式</span>
+</Listing>
 
 Rust 会抱怨说，在 `let...else` 中使用不可反驳模式没有意义，因为永远不会执行 `else` 分支：
 

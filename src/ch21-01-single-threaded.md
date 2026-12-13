@@ -20,13 +20,13 @@ $ cd hello
 
 现在，在 `src/main.rs` 输入示例 21-1 中的代码，作为一个开始。这段代码会在地址 `127.0.0.1:7878` 上监听传入的 TCP 流。当获取到传入的流，它会打印出 `Connection established!`：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-1" file-name="src/main.rs" caption="监听传入的流并在接收到流时打印信息">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-01/src/main.rs}}
 ```
 
-<span class="caption">示例 21-1: 监听传入的流并在接收到流时打印信息</span>
+</Listing>
 
 `TcpListener` 用于监听 TCP 连接。我们选择监听本地地址 `127.0.0.1:7878`。将这个地址拆开来看，冒号之前的部分是一个代表本机的 IP 地址（在每台计算机上，这个地址都指本机，并不特指作者的计算机），而 `7878` 是端口。选择这个端口出于两个原因：通常 HTTP 服务器不在这个端口上接受请求，所以它不太可能与你机器上运行的其它 web server 的端口冲突；而且 7878 在电话上打出来就是 "rust"（译者注：九宫格键盘上的英文）。
 
@@ -61,13 +61,13 @@ Connection established!
 
 让我们实现读取来自浏览器请求的功能！为了将首先获取连接和接着对连接采取操作两项职责分离，我们将开始写一个新函数来处理连接。在这个新的 `handle_connection` 函数中，我们从 TCP 流中读取数据，并打印出来，以便观察浏览器发送过来的数据。将代码修改为如示例 21-2 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-2" file-name="src/main.rs" caption="读取 `TcpStream` 并打印数据">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-02/src/main.rs}}
 ```
 
-<span class="caption">示例 21-2: 读取 `TcpStream` 并打印数据</span>
+</Listing>
 
 这里将 `std::io::prelude` 和 `std::io::BufReader` 引入作用域，来获取读写流所需的 trait 和类型。在 `main` 函数的 `for` 循环中，相比获取到连接时打印信息，现在调用新的 `handle_connection` 函数并向其传递 `stream`。
 
@@ -107,6 +107,9 @@ Request: [
 根据不同的浏览器，可能会出现稍微不同的输出。现在我们打印出了请求数据，可以通过观察第一行 `GET` 之后的路径就可以看出为何会从浏览器得到多个连接。如果重复的连接都是请求 */*，就知道了浏览器尝试重复获取 */* 因为它没有从程序得到响应。
 
 让我们拆开请求数据来理解浏览器向程序请求了什么。
+
+<a id="a-closer-look-at-an-http-request"></a>
+<a id="looking-closer-at-an-http-request"></a>
 
 ### 更仔细地观察 HTTP 请求
 
@@ -152,13 +155,13 @@ HTTP/1.1 200 OK\r\n\r\n
 
 状态码 200 是一个标准的成功响应。这些文本是一个微型的成功 HTTP 响应。让我们将这些文本写入流作为成功请求的响应！在 `handle_connection` 函数中，我们需要去掉打印请求数据的 `println!`，并替换为示例 21-3 中的代码：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-3" file-name="src/main.rs" caption="将一个微型成功 HTTP 响应写入流">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-03/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-3: 将一个微型成功 HTTP 响应写入流</span>
+</Listing>
 
 新代码中的第一行定义了变量 `response` 来存放成功消息的数据。接着，我们在 `response` 上调用 `as_bytes` 将字符串数据转换为字节数组。因为 `stream` 的 `write_all` 方法获取一个 `&[u8]` 并直接将这些字节发送给连接。因为 `write_all` 操作可能会失败，所以像之前那样对任何错误结果使用 `unwrap`。同理，在真实世界的应用中这里需要添加错误处理。
 
@@ -168,25 +171,25 @@ HTTP/1.1 200 OK\r\n\r\n
 
 让我们实现不只是返回空页面的功能。在项目根目录创建一个新文件，*hello.html*，不是在 *src* 目录。在此可以放入任何你期望的 HTML 内容；示例 21-4 展示了一个可能的文本：
 
-<span class="filename">文件名：hello.html</span>
+<Listing number="21-4" file-name="hello.html" caption="一个示例 HTML 文件作为响应返回">
 
 ```html
 {{#include ../listings/ch21-web-server/listing-21-05/hello.html}}
 ```
 
-<span class="caption">示例 21-4: 一个示例 HTML 文件作为响应返回</span>
+</Listing>
 
 这是一个极简 HTML5 文档包含一个标题和一小段文本。为了在服务端接收请求时返回它，需要如示例 21-5 所示修改 `handle_connection` 来读取 HTML 文件，将其加入到响应的 body 中并发送：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-5" file-name="src/main.rs" caption="将 *hello.html* 的内容作为响应 body 发送">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-05/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-5: 将 *hello.html* 的内容作为响应 body 发送</span>
+</Listing>
 
-我们在开头 `use` 语句将标准库的文件系统模块 `fs` 引入作用域。打开和读取文件的代码应该看起来很熟悉；在第十二章 `I/O` 项目中的 Listing 12-4 就用到了类似的代码。
+我们在开头用 `use` 语句把标准库的文件系统模块 `fs` 引入作用域。打开并读取文件的代码应该很眼熟，第十二章的 I/O 项目在示例 12-4 中就用到了类似的代码。
 
 接下来，使用 `format!` 将文件内容加入到将要写入流的成功响应的 body 中。为了确保构造出有效的 HTTP 响应，我们添加了 `Content-Length` header，其值设为响应 `body` 的大小，在这里也就是 `hello.html` 文件的大小。
 
@@ -198,13 +201,13 @@ HTTP/1.1 200 OK\r\n\r\n
 
 目前我们的 web server 不管客户端请求什么都会返回相同的 HTML 文件。让我们增加在返回 HTML 文件前检查浏览器是否请求 */*，并在其请求任何其他内容时返回错误的功能。为此需要如示例 21-6 那样修改 `handle_connection`。新代码接收到的请求的内容与已知的 */* 请求做比较，并增加了 `if` 和 `else` 块来区别处理请求：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-6" file-name="src/main.rs" caption="以不同于其它请求的方式处理 */* 请求">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-06/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-6: 以不同于其它请求的方式处理 */* 请求</span>
+</Listing>
 
 我们只看 HTTP 请求的第一行，所以不同于将整个请求读取进 vector 中，这里调用 `next` 从迭代器中获取第一项。第一个 `unwrap` 负责处理 `Option` 并在迭代器没有项时停止程序。第二个 `unwrap` 处理 `Result` 并与示例 21-2 中增加的 `map` 中的 `unwrap` 有着相同的效果。
 
@@ -216,37 +219,39 @@ HTTP/1.1 200 OK\r\n\r\n
 
 现在向示例 21-7 的 `else` 块增加代码来返回一个带有 404 状态码的响应，这代表了所请求的内容没有找到。接着也会返回一个 HTML 向浏览器终端用户渲染该响应。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-7" file-name="src/main.rs" caption="对于任何不是 */* 的请求返回 404 状态码的响应和错误页面">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-07/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-7: 对于任何不是 */* 的请求返回 404 状态码的响应和错误页面</span>
+</Listing>
 
 这里，响应的状态行有状态码 404 和原因短语 `NOT FOUND`。仍然没有返回任何 header，而其 body 将是 *404.html* 文件中的 HTML。需要在 *hello.html* 同级目录创建 *404.html* 文件作为错误页面；这一次也可以随意使用任何 HTML 或使用示例 21-8 中的示例 HTML：
 
-<span class="filename">文件名：404.html</span>
+<Listing number="21-8" file-name="404.html" caption="任何 404 响应所返回错误页面内容样例">
 
 ```html
 {{#include ../listings/ch21-web-server/listing-21-07/404.html}}
 ```
 
-<span class="caption">示例 21-8: 任何 404 响应所返回错误页面内容样例</span>
+</Listing>
 
 有了这些修改，再次运行服务端。请求 *127.0.0.1:7878* 应该会返回 *hello.html* 的内容，而对于任何其他请求，比如 *127.0.0.1:7878/foo*，应该会返回 *404.html* 中的错误 HTML。
+
+<a id="a-touch-of-refactoring"></a>
 
 ### 重构
 
 目前 `if` 和 `else` 块中的代码存在大量重复：他们都读取文件并将其内容写入流。唯一的区别是状态行和文件名。为使代码更简洁，将这些区别分别提取到各自的 `if` 和 `else` 中，对状态行和文件名变量赋值；然后在读取文件和写入响应的代码中无条件地使用这些变量。重构后取代了大段 `if` 和 `else` 块代码后的结果如示例 21-9 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-9" file-name="src/main.rs" caption="重构使得 `if` 和 `else` 块中只包含两个情况所不同的代码">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-09/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-9: 重构使得 `if` 和 `else` 块中只包含两个情况所不同的代码</span>
+</Listing>
 
 现在 `if` 和 `else` 块所做的唯一的事就是在一个元组中返回合适的状态行和文件名的值；接着使用第十九章讲到的使用模式的 `let` 语句通过解构元组的两部分给 `filename` 和 `header` 赋值。
 

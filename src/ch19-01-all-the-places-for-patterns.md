@@ -47,21 +47,25 @@ let x = 5;
 
 为了更清楚地看出 `let` 的模式匹配这一面，来看示例 19-1，它在 `let` 中使用模式来解构一个元组。
 
+<Listing number="19-1" caption="使用模式解构元组，并一次创建三个变量">
+
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-01/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-1: 使用模式解构元组，并一次创建三个变量</span>
+</Listing>
 
 这里，我们让一个元组去匹配一个模式。Rust 会比较值 `(1, 2, 3)` 和模式 `(x, y, z)`，并发现该值和模式匹配，也就是说，两边的元素个数相同；于是 Rust 将 `1` 绑定到 `x`，将 `2` 绑定到 `y`，将 `3` 绑定到 `z`。你可以把这个元组模式看作其中嵌套了三个独立的变量模式。
 
 如果模式中的元素数量与元组中的元素数量不一致，那么整体类型就不会匹配，编译器也会报错。例如，示例 19-2 展示了试图用两个变量去解构一个三个元素的元组，这样是行不通的。
 
+<Listing number="19-2" caption="错误地构造了一个模式，其变量数量与元组中的元素数量不匹配">
+
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-02/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-2: 错误地构造了一个模式，其变量数量与元组中的元素数量不匹配</span>
+</Listing>
 
 尝试编译这段代码会得到如下类型错误：
 
@@ -79,13 +83,13 @@ let x = 5;
 
 示例 19-3 中的代码会根据一系列条件检查来决定背景色应该是什么。为了举例，我们创建了几个带硬编码值的变量；而在真实程序里，这些值可能来自用户输入。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="19-3" file-name="src/main.rs" caption="混合使用 `if let`、`else if`、`else if let` 和 `else`">
 
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-03/src/main.rs}}
 ```
 
-<span class="caption">示例 19-3: 混合使用 `if let`、`else if`、`else if let` 和 `else`</span>
+</Listing>
 
 如果用户指定了喜欢的颜色，就用该颜色作为背景色。如果没有指定喜欢的颜色，而且今天是星期二，那么背景色就是绿色。否则，如果用户把年龄作为字符串提供出来，并且我们能够成功将其解析为数字，那么背景色就会根据该数字的值变成紫色或橙色。如果这些条件都不满足，背景色就是蓝色。
 
@@ -101,11 +105,13 @@ let x = 5;
 
 与 `if let` 在结构上类似的是 `while let` 条件循环，它允许 `while` 循环在模式持续匹配期间一直运行。示例 19-4 展示了一个 `while let` 循环，它等待线程之间发送的消息，不过这里检查的是 `Result`，而不是 `Option`。
 
+<Listing number="19-4" caption="使用 `while let` 循环，只要 `rx.recv()` 返回 `Ok` 就打印值">
+
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-04/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-4: 使用 `while let` 循环，只要 `rx.recv()` 返回 `Ok` 就打印值</span>
+</Listing>
 
 这个例子会打印 `1`、`2`，然后是 `3`。`recv` 方法会从信道的接收端取出第一条消息，并返回 `Ok(value)`。在第十六章第一次见到 `recv` 时，我们是直接对错误调用 `unwrap`，或者把它当作迭代器配合 `for` 循环使用。不过正如示例 19-4 所示，我们也可以使用 `while let`，因为只要发送端还存在，且不断有消息到达，`recv` 每次都会返回 `Ok`；当发送端断开连接后，它就会返回 `Err`。
 
@@ -113,11 +119,13 @@ let x = 5;
 
 在 `for` 循环中，紧跟在 `for` 关键字后面的值就是一个模式。例如，在 `for x in y` 中，`x` 就是那个模式。示例 19-5 展示了如何在 `for` 循环中使用模式来解构一个元组。
 
+<Listing number="19-5" caption="在 `for` 循环中使用模式来解构一个元组">
+
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-05/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-5: 在 `for` 循环中使用模式来解构一个元组</span>
+</Listing>
 
 示例 19-5 中的代码会打印出如下内容：
 
@@ -131,21 +139,23 @@ let x = 5;
 
 函数参数也可以是模式。示例 19-6 中的代码声明了一个名为 `foo` 的函数，它接收一个名为 `x`、类型为 `i32` 的参数；到现在为止，这种写法应该已经很熟悉了。
 
+<Listing number="19-6" caption="在参数中使用模式的函数签名">
+
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-06/src/main.rs:here}}
 ```
 
-<span class="caption">示例 19-6: 在参数中使用模式的函数签名</span>
+</Listing>
 
 `x` 这一部分就是一个模式！就像我们在 `let` 中做的那样，也可以在函数参数中用模式匹配一个元组。示例 19-7 展示了在向函数传参时如何拆开元组中的值。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="19-7" file-name="src/main.rs" caption="一个在参数中解构元组的函数">
 
 ```rust
 {{#rustdoc_include ../listings/ch19-patterns-and-matching/listing-19-07/src/main.rs}}
 ```
 
-<span class="caption">示例 19-7: 一个在参数中解构元组的函数</span>
+</Listing>
 
 这段代码会打印 `Current location: (3, 5)`。值 `&(3, 5)` 会匹配模式 `&(x, y)`，因此 `x` 的值是 `3`，`y` 的值是 `5`。
 

@@ -8,21 +8,25 @@
 
 要创建一个新的空 vector，可以调用 `Vec::new` 函数，如示例 8-1 所示。
 
+<Listing number="8-1" caption="新建一个空的 vector 来储存 `i32` 类型的值">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-01/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-1：新建一个空的 vector 来储存 `i32` 类型的值</span>
+</Listing>
 
 注意，这里我们加了一个类型注解。因为还没有往这个 vector 里插入任何值，Rust 并不知道我们打算存储什么类型的元素。这一点很重要。vector 是使用泛型实现的；第十章会讲到如何在你自己的类型上使用泛型。现在你只需要知道，标准库提供的 `Vec<T>` 类型可以容纳任意类型。当我们创建一个用来存放特定类型的 vector 时，可以在尖括号中指定这个类型。在示例 8-1 中，我们告诉 Rust，`v` 中的 `Vec<T>` 将存放 `i32` 类型的元素。
 
 更常见的情况是，我们会用初始值创建 `Vec<T>`，而 Rust 会推断出你想存储的值的类型，所以很少需要写这种类型注解。Rust 还很贴心地提供了 `vec!` 宏，它会创建一个新的 vector，并把你提供的值放进去。示例 8-2 创建了一个包含 `1`、`2` 和 `3` 的新 `Vec<i32>`。这里的整数类型之所以是 `i32`，是因为它是默认整数类型，正如我们在第三章的[“数据类型”][data-types]部分讨论过的那样：
 
+<Listing number="8-2" caption="新建一个包含初值的 vector">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-02/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-2：新建一个包含初值的 vector</span>
+</Listing>
 
 因为我们给出了 `i32` 类型的初始值，Rust 可以推断出 `v` 的类型是 `Vec<i32>`，因此这里不需要类型注解。接下来看看如何修改 vector。
 
@@ -30,11 +34,13 @@
 
 要先创建一个 vector 再向其中添加元素，可以使用 `push` 方法，如示例 8-3 所示：
 
+<Listing number="8-3" caption="使用 `push` 方法向 vector 增加值">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-03/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-3：使用 `push` 方法向 vector 增加值</span>
+</Listing>
 
 和任何变量一样，如果想修改它的值，就必须像第三章讲过的那样，使用 `mut` 关键字让它变成可变的。放进去的数字都是 `i32` 类型，Rust 会从数据中推断出这一点，因此也不需要写 `Vec<i32>` 注解。
 
@@ -44,21 +50,25 @@
 
 示例 8-4 展示了访问 vector 中某个值的两种方式：索引语法和 `get` 方法。
 
+<Listing number="8-4" caption="使用索引语法或 `get` 方法来访问 vector 中的项">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-04/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-4：使用索引语法或 `get` 方法来访问 vector 中的项</span>
+</Listing>
 
 这里有几个细节需要注意。我们用索引值 `2` 获取第三个元素，因为 vector 的索引是从 0 开始的。使用 `&` 和 `[]` 会得到索引位置处元素的引用。当我们把索引作为参数传给 `get` 方法时，会得到一个可以与 `match` 一起使用的 `Option<&T>`。
 
 Rust 提供这两种引用元素的方式，是为了让你可以选择：当尝试使用超出已有元素范围的索引值时，程序该如何表现。举个例子，假设我们有一个包含 5 个元素的 vector，然后尝试分别用这两种技术访问索引 100 处的元素，看看会发生什么，如示例 8-5 所示：
 
+<Listing number="8-5" caption="尝试访问一个包含 5 个元素的 vector 的索引 100 处的元素">
+
 ```rust,should_panic,panics
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-05/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-5：尝试访问一个包含 5 个元素的 vector 的索引 100 处的元素</span>
+</Listing>
 
 运行这段代码时，第一种 `[]` 方法会让程序 panic，因为它引用了一个不存在的元素。当你希望程序在有人尝试访问 vector 末尾之外的元素时直接崩溃，这种方式就很合适。
 
@@ -66,11 +76,13 @@ Rust 提供这两种引用元素的方式，是为了让你可以选择：当尝
 
 当程序拿到了一个有效引用后，借用检查器会应用所有权和借用规则（第四章讲过），来确保这个对 vector 内容的引用以及其他任何引用都保持有效。回忆一下那条规则：在同一作用域中，不能同时拥有可变引用和不可变引用。这条规则就适用于示例 8-6：我们持有了 vector 第一个元素的不可变引用，然后又尝试在 vector 末尾添加一个元素。如果还想在函数后面继续使用那个元素，这个程序就无法通过编译：
 
+<Listing number="8-6" caption="尝试在拥有 vector 中项的引用的同时向其增加一个元素">
+
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-06/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-6：尝试在拥有 vector 中项的引用的同时向其增加一个元素</span>
+</Listing>
 
 编译会给出这个错误：
 
@@ -86,19 +98,23 @@ Rust 提供这两种引用元素的方式，是为了让你可以选择：当尝
 
 如果想依次访问 vector 中的每个元素，我们会遍历所有元素，而不是一次只通过索引访问一个。示例 8-7 展示了如何使用 `for` 循环，获取一个装有 `i32` 值的 vector 中每个元素的不可变引用，并把它们打印出来：
 
+<Listing number="8-7" caption="通过 `for` 循环遍历 vector 的元素并打印">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-07/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-7：通过 `for` 循环遍历 vector 的元素并打印</span>
+</Listing>
 
 我们也可以遍历可变 vector 中每个元素的可变引用，从而修改所有元素。示例 8-8 中的 `for` 循环会给每个元素都加上 `50`：
+
+<Listing number="8-8" caption="遍历 vector 中元素的可变引用">
 
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-08/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-8：遍历 vector 中元素的可变引用</span>
+</Listing>
 
 要修改可变引用所指向的值，在使用 `+=` 运算符前，必须先使用解引用运算符 `*` 取到 `i` 指向的值。第十五章的[“追踪引用的值”][deref]部分会更详细地讨论解引用运算符。
 
@@ -110,11 +126,13 @@ vector 只能存储相同类型的值。这可能会带来不便；确实有些�
 
 例如，假设我们想从电子表格的一行中读取值，而这一行中有些列包含整数，有些包含浮点数，还有些是字符串。我们可以定义一个枚举，让它的各个变体分别持有这些不同类型的值，而所有这些枚举变体都会被视为同一种类型，也就是该枚举本身的类型。然后，我们就可以创建一个存放这种枚举的 vector，从而最终在其中保存不同类型的值。示例 8-9 展示了这种做法：
 
+<Listing number="8-9" caption="定义一个枚举，以便能在 vector 中存放不同类型的数据">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-09/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-9：定义一个枚举，以便能在 vector 中存放不同类型的数据</span>
+</Listing>
 
 Rust 必须在编译时知道 vector 中会有哪些类型，这样它才能准确知道在堆上存储每个元素需要多少内存。我们还必须明确指出这个 vector 允许哪些类型。如果 Rust 允许 vector 存放任意类型，那么在对 vector 元素执行操作时，就有可能因为某一种或多种类型而导致错误。使用枚举再配合 `match` 表达式，意味着 Rust 会像第六章所说的那样，在编译时确保每一种可能的情况都得到了处理。
 
@@ -126,11 +144,13 @@ Rust 必须在编译时知道 vector 中会有哪些类型，这样它才能准�
 
 和其他任何 `struct` 一样，vector 会在离开作用域时被释放，如示例 8-10 所标示的那样：
 
+<Listing number="8-10" caption="展示 vector 和其元素于何处被丢弃">
+
 ```rust
 {{#rustdoc_include ../listings/ch08-common-collections/listing-08-10/src/main.rs:here}}
 ```
 
-<span class="caption">示例 8-10：展示 vector 和其元素于何处被丢弃</span>
+</Listing>
 
 当 vector 被丢弃时，它包含的所有内容也都会被一并丢弃，这意味着它持有的整数会被清理掉。借用检查器会确保，对 vector 内容的任何引用都只会在 vector 本身有效时被使用。
 

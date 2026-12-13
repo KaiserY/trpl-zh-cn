@@ -8,6 +8,8 @@
 
 另一个 Rust 存在不安全一面的原因是底层计算机硬件固有的不安全性。如果 Rust 不允许进行不安全操作，那么有些任务则根本完成不了。Rust 需要能够进行像直接与操作系统交互甚至于编写你自己的操作系统这样的底层系统编程。底层系统编程也是 Rust 语言的目标之一。让我们看看不安全 Rust 能做什么，和怎么做。
 
+<a id="unsafe-superpowers"></a>
+
 ### 执行不安全的超能力
 
 要切换到 `unsafe Rust`，可以使用 `unsafe` 关键字，然后开启一个包含不安全代码的新块。这里有五类可以在不安全 Rust 中进行而不能用于安全 Rust 的操作，它们称之为**不安全的超能力**（**unsafe superpowers**）。这些超能力包括：
@@ -43,11 +45,13 @@
 
 示例 20-1 展示了如何创建一个不可变裸指针和一个可变裸指针。
 
+<Listing number="20-1" caption="通过引用创建裸指针">
+
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-01/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-1: 通过引用创建裸指针</span>
+</Listing>
 
 注意这段代码中没有引入 `unsafe` 关键字。可以在安全代码中创建裸指针；只是不能在不安全块之外解引用裸指针，稍后便会看到。
 
@@ -55,19 +59,23 @@
 
 为了演示这一点，接下来我们将创建一个有效性无法确定的裸指针，使用 `as` 进行类型转换而不是使用裸指针借用操作符。示例 20-2 展示了如何创建一个指向任意内存地址的裸指针。尝试使用任意内存是未定义行为：此地址可能有数据也可能没有，编译器可能会优化掉这个内存访问，或者程序可能因段错误（segmentation fault）而终止。通常在有裸指针借用操作符可用的情况下，没有充分的理由编写这样的代码，但这确实是可行的。
 
+<Listing number="20-2" caption="创建指向任意内存地址的裸指针">
+
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-02/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-2: 创建指向任意内存地址的裸指针</span>
+</Listing>
 
 记得我们说过可以在安全代码中创建裸指针，但不能 **解引用** 裸指针和读取其指向的数据。示例 20-3 中，我们在裸指针上使用了解引用运算符 `*`，该操作需要一个 `unsafe` 块：
+
+<Listing number="20-3" caption="在 `unsafe` 块中解引用裸指针">
 
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-03/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-3: 在 `unsafe` 块中解引用裸指针</span>
+</Listing>
 
 创建一个指针不会造成任何危害；只有当访问其指向的值时才有可能遇到无效的值。
 
@@ -99,19 +107,23 @@
 
 仅仅因为函数包含不安全代码并不意味着整个函数都需要标记为不安全的。事实上，将不安全代码封装进安全函数是一种常见的抽象方式。作为一个例子，了解一下标准库中的函数 `split_at_mut`，它需要一些不安全代码，让我们探索可以如何实现它。这个安全函数定义于可变 slice 之上：它获取一个 slice 并从给定的索引参数开始将其分割为两个 slice。示例 20-4 展示了如何使用 `split_at_mut`。
 
+<Listing number="20-4" caption="使用安全的 `split_at_mut` 函数">
+
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-04/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-4: 使用安全的 `split_at_mut` 函数</span>
+</Listing>
 
 这个函数无法只通过安全 Rust 实现。一个尝试可能看起来像示例 20-5，它不能编译。出于简单考虑，我们将 `split_at_mut` 实现为函数而不是方法，并只处理 `i32` 值而非泛型 `T` 的 slice。
+
+<Listing number="20-5" caption="尝试只使用安全 Rust 来实现 `split_at_mut`">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-05/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-5: 尝试只使用安全 Rust 来实现 `split_at_mut`</span>
+</Listing>
 
 此函数首先获取 slice 的长度，然后通过检查参数是否小于或等于这个长度来断言参数所给定的索引位于 slice 当中。该断言意味着如果传入的索引比要分割的 slice 的索引更大，此函数在尝试使用这个索引前 panic。
 
@@ -127,11 +139,13 @@ Rust 的借用检查器无法理解我们要借用这个 slice 的两个不同�
 
 示例 20-6 展示了如何使用 `unsafe` 块，裸指针和一些不安全函数调用来实现 `split_at_mut`：
 
+<Listing number="20-6" caption="在 `split_at_mut` 函数的实现中使用不安全代码">
+
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-06/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-6: 在 `split_at_mut` 函数的实现中使用不安全代码</span>
+</Listing>
 
 回忆第四章的[“Slice 类型” ][the-slice-type]部分，slice 是一个指向一些数据的指针，并带有该 slice 的长度。可以使用 `len` 方法获取 slice 的长度，使用 `as_mut_ptr` 方法访问 slice 的裸指针。在这个例子中，因为有一个 `i32` 值的可变 slice，`as_mut_ptr` 返回一个 `*mut i32` 类型的裸指针，并将其存储在 `ptr` 变量中。
 
@@ -143,11 +157,13 @@ Rust 的借用检查器无法理解我们要借用这个 slice 的两个不同�
 
 与此相对，示例 20-7 中的 `slice::from_raw_parts_mut` 在使用 slice 时很有可能会崩溃。这段代码获取任意内存地址并创建了一个长度为一万的 slice：
 
+<Listing number="20-7" caption="通过任意内存地址创建 slice">
+
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-07/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-7: 通过任意内存地址创建 slice</span>
+</Listing>
 
 我们并不拥有这个任意地址的内存，也不能保证这段代码创建的 slice 包含有效的 `i32` 值。试图使用臆测为有效的 `values` 会导致未定义的行为。
 
@@ -157,46 +173,44 @@ Rust 的借用检查器无法理解我们要借用这个 slice 的两个不同�
 
 示例 20-8 展示了如何集成 C 标准库中的 `abs` 函数。`extern` 块中声明的函数在 Rust 代码中通常是不安全的因此 `extern` 块本身也必须标注 `unsafe`。之所以如此，是因为其他语言不会强制执行 Rust 的规则，Rust 也无法检查这些约束，因此程序员有责任确保调用的安全性。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="20-8" file-name="src/main.rs" caption="声明并调用另一个语言中定义的 `extern` 函数">
 
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-08/src/main.rs}}
 ```
 
-<span class="caption">示例 20-8: 声明并调用另一个语言中定义的 `extern` 函数</span>
+</Listing>
 
 在 `unsafe extern "C"` 块中，我们列出了希望能够调用的另一个语言中的外部函数的签名和名称。`"C"` 部分定义了外部函数所使用的 **应用二进制接口**（*application binary interface*，ABI） —— ABI 定义了如何在汇编语言层面调用此函数。`"C"` ABI 是最常见的，并遵循 C 编程语言的 ABI。有关 Rust 支持的所有 ABI 的信息请参见 [the Rust Reference][ABI]。
 
 `unsafe extern` 中声明的任何项都隐式地是 `unsafe` 的。然而，一些 FFI 函数**可以**安全地调用。例如，C 标准库中的 `abs` 函数没有任何内存安全方面的考量并且我们知道它可以使用任何 `i32` 调用。在类似这样的例子中，我们可以使用 `safe` 关键字来表明这个特定的函数即便是在 `unsafe extern` 块中也是可以安全调用的。一旦我们做出这个修改，调用它不再需要 `unsafe` 块，如示例 20-9 所示。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="20-9" file-name="src/main.rs" caption="在 `unsafe extern` 块中显式地标记一个函数为 `safe` 并安全地调用它">
 
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-09/src/main.rs}}
 ```
 
-<figcaption>示例 20-9：在 `unsafe extern` 块中显式地标记一个函数为 `safe` 并安全地调用它</figcaption>
-
-</figure>
+</Listing>
 
 将一个函数标记为 `safe` 并不会固有地使其变得安全！相反，这像是一个对 Rust 的承诺表明它**是**安全的。确保履行这个承诺仍然是你的责任！
 
-> #### 从其它语言调用 Rust 函数
->
-> 也可以使用 `extern` 来创建一个允许其它语言调用 Rust 函数的接口。不同于创建整个 `extern` 块，就在 `fn` 关键字之前增加 `extern` 关键字并为相关函数指定所用到的 ABI。还需增加 `#[unsafe(no_mangle)]` 注解来告诉 Rust 编译器不要 mangle 此函数的名称。*Mangling* 指编译器将我们命名的函数名更改为包含更多供其他编译过程使用的信息的名称，不过可读性较差。每一个编程语言的编译器都会以稍微不同的方式 mangle 函数名，所以为了使 Rust 函数能在其他语言中指定，必须禁用 Rust 编译器的 name mangling。这是不安全的因为在没有内置 mangling 的时候在库之间可能有命名冲突，所以确保所选的名称可以不用 mangling 地安全导出是我们的责任。
->
-> 在如下的例子中，一旦其编译为动态库并从 C 语言中链接，`call_from_c` 函数就能够在 C 代码中访问：
->
-> ```rust
-> #[unsafe(no_mangle)]
-> pub extern "C" fn call_from_c() {
->     println!("Just called a Rust function from C!");
-> }
-> ```
->
-> 这种 `extern` 用法只在属性中需要 `unsafe`，而不需要在 `extern` 块本身使用 `unsafe`。
+#### 从其它语言调用 Rust 函数
+
+我们也可以用 `extern` 定义一个接口，让其他语言调用 Rust 函数。这时只需在相应函数的 `fn` 关键字之前加上 `extern` 并指定 ABI，无须编写整个 `extern` 块。我们还要加上 `#[unsafe(no_mangle)]` 属性，告诉 Rust 编译器保留这个函数的原名。编译器通常会把我们起的函数名改写成另一个名字，供编译过程中的其他环节使用。新名字包含更多信息，人读起来却更费劲。这个过程叫做**名称修饰**（*name mangling*）。
+
+不同语言的编译器修饰名称的方式略有不同。为了让其他语言能按名称找到这个 Rust 函数，我们得禁用 Rust 编译器对它的名称修饰。这样做有风险，因为不同库导出的名称可能会冲突。我们有责任确保直接用选定的名称导出函数是安全的。
+
+在下面的例子中，把 Rust 代码编译成动态库，再从 C 程序中链接这个库，就可以在 C 代码里调用 `call_from_c` 了：
+
+```
+#[unsafe(no_mangle)]
+pub extern "C" fn call_from_c() {
+    println!("Just called a Rust function from C!");
+}
+```
+
+这样使用 `extern` 时，只有属性里需要写 `unsafe`，函数声明本身无须标记为 `unsafe`。
 
 ### 访问或修改可变静态变量
 
@@ -204,25 +218,25 @@ Rust 的借用检查器无法理解我们要借用这个 slice 的两个不同�
 
 全局变量在 Rust 中被称为 **静态**（*static*）变量。示例 20-10 展示了一个拥有字符串 slice 值的静态变量的声明和使用：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="20-10" file-name="src/main.rs" caption="定义和使用一个不可变静态变量">
 
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-10/src/main.rs}}
 ```
 
-<span class="caption">示例 20-10: 定义和使用一个不可变静态变量</span>
+</Listing>
 
 静态（`static`）变量类似于第三章 [“常量”][constants] 部分讨论的常量。通常静态变量的名称采用 `SCREAMING_SNAKE_CASE` 写法。静态变量只能储存拥有 `'static` 生命周期的引用，这意味着 Rust 编译器可以自己计算出其生命周期而无需显式标注。访问不可变静态变量是安全的。
 
 常量与不可变静态变量的一个微妙的区别是静态变量中的值有一个固定的内存地址。使用这个值总是会访问相同的地址。另一方面，常量则允许在任何被用到的时候复制其数据。另一个区别在于静态变量可以是可变的。访问和修改可变静态变量都是 **不安全** 的。示例 20-11 展示了如何声明、访问和修改名为 `COUNTER` 的可变静态变量：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="20-11" file-name="src/main.rs" caption="读取或修改一个可变静态变量是不安全的">
 
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-11/src/main.rs}}
 ```
 
-<span class="caption">示例 20-11: 读取或修改一个可变静态变量是不安全的</span>
+</Listing>
 
 就像常规变量一样，我们使用 `mut` 关键字来指定可变性。任何读写 `COUNTER` 的代码都必须位于 `unsafe` 块中。这段代码可以编译并如期打印出 `COUNTER: 3`，因为这是单线程的。拥有多个线程访问 `COUNTER` 则可能导致数据竞争，所以这是未定义行为。因此，我们需要将整个函数标记为 `unsafe`，并在文档注释中说明其安全性限制，以便调用者明确哪些操作是安全的、哪些是不安全的。
 
@@ -236,11 +250,13 @@ Rust 的借用检查器无法理解我们要借用这个 slice 的两个不同�
 
 我们可以使用 `unsafe` 来实现一个不安全 trait。当 trait 中至少有一个方法中包含编译器无法验证的不变式（invariant）时该 trait 就是不安全的。可以在 `trait` 之前增加 `unsafe` 关键字将 trait 声明为 `unsafe`，同时 trait 的实现也必须标记为 `unsafe`，如示例 20-12 所示：
 
+<Listing number="20-12" caption="定义并实现不安全 trait">
+
 ```rust
 {{#rustdoc_include ../listings/ch20-advanced-features/listing-20-12/src/main.rs:here}}
 ```
 
-<span class="caption">示例 20-12: 定义并实现不安全 trait</span>
+</Listing>
 
 通过 `unsafe impl`，我们承诺将保证编译器所不能验证的不变式。
 
@@ -269,6 +285,8 @@ Miri 并不能捕获编写不安全代码时可能出现的所有错误。Miri �
 换句话说：如果 Miri **捕获到了**一个问题，那你就知道这里确实有个 bug；但仅仅因为 Miri **没有**捕获某个 bug，并不意味着这里就没有问题。不过，它确实能发现很多问题。你可以试着对本章中的其他不安全代码示例运行 Miri，看看它会给出什么结果！
 
 你可以在 [Miri 的 GitHub 仓库][miri]了解更多信息。
+
+<a id="when-to-use-unsafe-code"></a>
 
 ### 正确使用不安全代码
 

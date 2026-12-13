@@ -1,3 +1,5 @@
+<a id="concurrency-with-async"></a>
+
 ## 使用 async 实现并发
 
 [ch17-02-concurrency-with-async.md](https://github.com/rust-lang/book/blob/f78ab89d7545ac17780e6a367055cc089f4cd2ec/src/ch17-02-concurrency-with-async.md)
@@ -6,21 +8,19 @@
 
 在很多情况下，使用异步处理并发的 API 与使用线程的非常相似。在其它的一些情况，它们则非常不同。即便线程与异步的 API *看起来* 很类似，通常它们有着不同的行为，同时它们几乎总是有着不同的性能特点。
 
+<a id="counting"></a>
+
 ### 使用 `spawn_task` 创建新任务
 
-第十六章中我们应付的第一个任务是在两个不同的线程中计数。让我们用异步来完成相同的任务。`trpl` crate 提供了一个 `spawn_task` 函数，它看起来非常像 `thread::spawn` API，和一个 `sleep` 函数，这是 `thread::sleep` API 的异步版本。我们可以将它们结合使用，实现与线程示例相同的计数功能，如示例 17-6 所示。
+在第十六章[“使用 `spawn` 创建新线程”][thread-spawn]一节中，我们做的第一件事就是让两个线程分别计数。现在让我们用异步代码来做同样的事。`trpl` crate 提供了两个函数，其中 `spawn_task` 的用法和 `thread::spawn` 很相似，`sleep` 则是 `thread::sleep` 的异步版本。把它们结合起来，就能实现和线程示例一样的计数功能，如示例 17-6 所示。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-6" caption="创建一个新任务，在主任务打印内容的同时打印另一组内容" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-06/src/main.rs:all}}
 ```
 
-<figcaption>示例 17-6：创建一个新任务，在主任务打印内容的同时打印另一组内容</figcaption>
-
-</figure>
+</Listing>
 
 作为起点，我们在 `main` 函数中使用 `trpl::block_on`，这样顶层函数就可以写成 async 风格。
 
@@ -48,17 +48,13 @@ hi number 5 from the first task!
 
 这个版本会在主 async 块中的 `for` 循环一结束就停止，因为当 `main` 函数结束时，由 `spawn_task` 生成的任务也会被关闭。如果你想让它一直运行到任务自身完成，就需要使用 join handle 来等待第一个任务结束。在线程的版本中，我们使用 `join` 方法“阻塞”等待线程运行结束。在示例 17-7 中，我们可以使用 `await` 做同样的事，因为任务句柄本身就是一个 future。它的 `Output` 类型是 `Result`，所以在等待之后还要再 `unwrap` 一次。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-7" caption="在 join 句柄上使用 `await`，让任务运行到完成" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-07/src/main.rs:handle}}
 ```
 
-<figcaption>示例 17-7：在 join 句柄上使用 `await`，让任务运行到完成</figcaption>
-
-</figure>
+</Listing>
 
 更新后的版本会一直运行到*两个*循环都完成为止：
 
@@ -88,17 +84,13 @@ hi number 9 from the first task!
 
 在第十六章[“等待所有线程完成”][join-handles]一节中，我们展示了如何对 `std::thread::spawn` 返回的 `JoinHandle` 调用 `join` 方法。`trpl::join` 与之类似，不过它面向的是 future。当你把两个 future 传给它时，它会生成一个新的 future；等到*两个*传入的 future 都完成时，这个新 future 的输出就是一个包含它们各自输出值的元组。因此，在示例 17-8 中，我们用 `trpl::join` 来等待 `fut1` 和 `fut2` 完成。我们*不会*分别等待 `fut1` 和 `fut2`，而是等待 `trpl::join` 生成的那个新 future。这里我们忽略它的输出，因为那不过是一个包含两个 unit 值的元组。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-8" caption="使用 `trpl::join` 等待两个匿名 future" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-08/src/main.rs:join}}
 ```
 
-<figcaption>示例 17-8：使用 `trpl::join` 等待两个匿名 future</figcaption>
-
-</figure>
+</Listing>
 
 运行后，我们会看到两个 future 都执行到了结束：
 
@@ -141,17 +133,13 @@ hi number 9 from the first task!
 
 在 future 之间共享数据的方式也会让你感到熟悉：我们再次使用消息传递，只不过这次使用的是异步版本的类型和函数。为了展示基于线程的并发和基于 future 的并发之间的一些关键差别，我们会和第十六章[“通过消息传递在线程间传送数据”][message-passing-threads]一节稍微走一条不一样的路线。在示例 17-9 中，我们先只使用一个 async 代码块，而*不*像之前那样显式地创建一个独立任务。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-9" caption="创建一个异步信道（async channel）并赋值其两端为 `tx` 和 `rx`" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-09/src/main.rs:channel}}
 ```
 
-<figcaption>示例 17-9：创建一个异步信道（async channel）并赋值其两端为 `tx` 和 `rx`</figcaption>
-
-</figure>
+</Listing>
 
 这里我们使用了 `trpl::channel`，一个第十六章用于线程的多生产者、单消费者信道 API 的异步版本。异步版本的 API 与基于线程的版本只有一点微小的区别：它使用一个可变的而不是不可变的 `rx`，并且它的 `recv` 方法产生一个需要 await 的 future 而不是直接返回值。现在我们可以发送端向接收端发送消息了。注意我们无需产生一个独立的线程或者任务；只需等待（await） `rx.recv` 调用。
 
@@ -163,17 +151,13 @@ hi number 9 from the first task!
 
 让我们通过发送一系列消息并在之间休眠来解决第一个问题，如示例 17-10 所示：
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-10" caption="通过异步信道发送和接收多个消息并在每个消息之间通过 `await` 休眠" file-name="src/main.rs">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-10/src/main.rs:many-messages}}
 ```
 
-<figcaption>示例 17-10：通过异步信道发送和接收多个消息并在每个消息之间通过 `await` 休眠</figcaption>
-
-</figure>
+</Listing>
 
 除了发送消息之外，我们还需要接收它们。在这个例子中我们可以手动接收，就是调用四次 `rx.recv().await`，因为我们知道进来了多少条消息。然而，在现实世界中，我们通常会等待 *未知* 数量的消息。这时我们需要一直等待直到可以确认没有更多消息了为止。
 
@@ -195,17 +179,13 @@ hi number 9 from the first task!
 
 <!-- We cannot test this one because it never stops! -->
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-11" caption="将 `send` 和 `recv` 分隔到其各自的 `async` 代码块中并 await 这些代码块的 future" file-name="src/main.rs">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-11/src/main.rs:futures}}
 ```
 
-<figcaption>示例 17-11：将 `send` 和 `recv` 分隔到其各自的 `async` 代码块中并 await 这些代码块的 future</figcaption>
-
-</figure>
+</Listing>
 
 使用示例 17-11 中更新后的代码后，消息就会以 500 毫秒的间隔输出，而不是在 2 秒之后一次性全部打印出来。
 
@@ -226,17 +206,13 @@ hi number 9 from the first task!
 
 在示例 17-12 中，我们把发送消息用的代码块从 `async` 改为 `async move`。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-12" caption="对示例 17-11 的修改版本，它会在完成后正确关闭" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-12/src/main.rs:with-move}}
 ```
 
-<figcaption>示例 17-12：对示例 17-11 的修改版本，它会在完成后正确关闭</figcaption>
-
-</figure>
+</Listing>
 
 运行*这个*版本的代码后，它就会在最后一条消息发送并接收完之后正常退出。接下来，我们来看看，如果要从多个 future 发送数据，又需要做哪些变化。
 
@@ -244,17 +220,13 @@ hi number 9 from the first task!
 
 这个异步信道同样也是多生产者信道，因此如果我们希望从多个 future 发送消息，就可以对 `tx` 调用 `clone`，如示例 17-13 所示。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-13" caption="在 async 代码块中使用多个生产者" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-13/src/main.rs:here}}
 ```
 
-<figcaption>示例 17-13：在 async 代码块中使用多个生产者</figcaption>
-
-</figure>
+</Listing>
 
 首先，我们克隆 `tx`，在第一个 async 代码块外创建出 `tx1`。然后像之前处理 `tx` 那样，把 `tx1` move 进这个代码块里。随后，我们再把原始的 `tx` move 进一个*新的* async 代码块，在那里以稍慢一点的节奏继续发送更多消息。这里我们把这个新 async 代码块放在接收消息的 async 代码块后面，不过放在前面也同样可以。关键在于 future 被等待的顺序，而不是它们被创建的顺序。
 

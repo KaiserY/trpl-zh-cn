@@ -50,11 +50,13 @@
 
 一种实现方式是将猜测解析成 `i32` 而不仅仅是 `u32`，来默许输入负数，接着检查数字是否在范围内，像这样：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing file-name="src/main.rs">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch09-error-handling/no-listing-09-guess-out-of-range/src/main.rs:here}}
 ```
+
+</Listing>
 
 `if` 表达式检查了值是否超出范围，告诉用户出了什么问题，并调用 `continue` 开始下一次循环，请求另一个猜测。`if` 表达式之后，就可以在知道 `guess` 在 1 到 100 之间的情况下与秘密数字作比较了。
 
@@ -62,13 +64,13 @@
 
 相反我们可以在一个专用的模块中创建一个新类型来将验证放入创建其实例的函数中，而不是到处重复这些检查。这样就可以安全地在函数签名中使用新类型并相信它们接收到的值。示例 9-13 中展示了一个定义 `Guess` 类型的方法，只有在 `new` 函数接收到 1 到 100 之间的值时才会创建 `Guess` 的实例：
 
-<span class="filename">文件名：src/guessing_game.rs</span>
+<Listing number="9-13" caption="一个 `Guess` 类型，它只在值位于 1 和 100 之间时才继续" file-name="src/guessing_game.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch09-error-handling/listing-09-13/src/guessing_game.rs}}
 ```
 
-<span class="caption">示例 9-13：一个 `Guess` 类型，它只在值位于 1 和 100 之间时才继续</span>
+</Listing>
 
 注意，这段位于 *src/guessing_game.rs* 的代码依赖于在 *src/lib.rs* 中添加 `mod guessing_game;` 模块声明，不过这里没有把那部分展示出来。在这个新模块文件里，我们定义了一个名为 `Guess` 的结构体，它有一个名为 `value` 的字段，用来保存 `i32` 类型的数字。
 

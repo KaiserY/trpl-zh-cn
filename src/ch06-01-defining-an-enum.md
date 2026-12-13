@@ -38,11 +38,13 @@
 
 使用枚举甚至还有更多优势。进一步考虑一下我们的 IP 地址类型，目前没有一个存储实际 IP 地址**数据**的方法；只知道它是什么**类型**的。考虑到已经在第五章学习过结构体了，你可能会像示例 6-1 那样尝试用结构体来解决这个问题：
 
+<Listing number="6-1" caption="将 IP 地址的数据和 `IpAddrKind` 变体存储在一个 `struct` 中">
+
 ```rust
 {{#rustdoc_include ../listings/ch06-enums-and-pattern-matching/listing-06-01/src/main.rs:here}}
 ```
 
-<span class="caption">示例 6-1：将 IP 地址的数据和 `IpAddrKind` 变体存储在一个 `struct` 中</span>
+</Listing>
 
 这里我们定义了一个有两个字段的结构体 `IpAddr`：`IpAddrKind`（之前定义的枚举）类型的 `kind` 字段和 `String` 类型 `address` 字段。我们有这个结构体的两个实例。第一个，`home`，它的 `kind` 的值是 `IpAddrKind::V4` 与之相关联的地址数据是 `127.0.0.1`。第二个实例，`loopback`，`kind` 的值是 `IpAddrKind` 的另一个变体，`V6`，关联的地址是 `::1`。我们使用了一个结构体来将 `kind` 和 `address` 打包在一起，现在枚举变体就与值相关联了。
 
@@ -83,11 +85,13 @@ enum IpAddr {
 
 来看看示例 6-2 中的另一个枚举的例子：它的变体中内嵌了多种多样的类型：
 
+<Listing number="6-2" caption="一个 `Message` 枚举，其每个变体都存储了不同数量和类型的值">
+
 ```rust
 {{#rustdoc_include ../listings/ch06-enums-and-pattern-matching/listing-06-02/src/main.rs:here}}
 ```
 
-<span class="caption">示例 6-2：一个 `Message` 枚举，其每个变体都存储了不同数量和类型的值</span>
+</Listing>
 
 这个枚举有四个含有不同类型的变体：
 

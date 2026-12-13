@@ -2,13 +2,13 @@
   lang: "zh",
   font: (
     "Noto Sans",
-    "Noto Sans SC",
-    "Noto Sans KR",
+    "Noto Sans CJK SC",
+    "Noto Sans CJK KR",
     "Noto Sans Thai",
     "Noto Sans Arabic",
     "Noto Sans Hebrew",
     "Noto Sans Devanagari",
-    "Noto Emoji",
+    "Noto Color Emoji",
   ),
 )
 

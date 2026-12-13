@@ -12,13 +12,13 @@
 
 示例 15-14 展示了唯一定制功能就是当其实例离开作用域时，打印出 `Dropping CustomSmartPointer!` 的结构体 `CustomSmartPointer`，这会演示 Rust 何时运行 `drop` 方法：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="15-14" file-name="src/main.rs" caption="结构体 `CustomSmartPointer`，其实现了放置清理代码的 `Drop` trait">
 
 ```rust
 {{#rustdoc_include ../listings/ch15-smart-pointers/listing-15-14/src/main.rs}}
 ```
 
-<span class="caption">示例 15-14：结构体 `CustomSmartPointer`，其实现了放置清理代码的 `Drop` trait</span>
+</Listing>
 
 `Drop` trait 包含在 prelude 中，因此无需将其引入作用域。我们在 `CustomSmartPointer` 上实现了 `Drop` trait，并提供了一个调用 `println!` 的 `drop` 方法实现。`drop` 函数体是放置任何当类型实例离开作用域时期望运行的逻辑的地方。这里选择打印一些文本以可视化地展示 Rust 何时调用 `drop`。
 
@@ -32,17 +32,21 @@
 
 当实例离开作用域时，Rust 会自动替我们调用 `drop`，并运行我们指定的代码。变量会按照创建顺序的逆序被丢弃，所以 `d` 会先于 `c` 被丢弃。这个例子的目的，是让你直观地看到 `drop` 方法是如何工作的；而通常在真实代码里，你会写的是类型所需的清理逻辑，而不是一条打印消息。
 
-不幸的是，禁用自动 `drop` 功能并不是一件容易的事。通常也不需要禁用 `drop` ；整个 `Drop` trait 存在的意义在于其是自动处理的。然而，有时你可能需要提早清理某个值。一个例子是当使用智能指针管理锁时；你可能希望强制运行 `drop` 方法来释放锁以便作用域中的其他代码可以获取锁。Rust 并不允许我们主动调用 `Drop` trait 的 `drop` 方法；当我们希望在作用域结束之前就强制释放变量的话，我们应该使用的是由标准库提供的 `std::mem::drop` 函数。
+<a id="dropping-a-value-early-with-std-mem-drop"></a>
+
+要让 Rust 不自动调用 `drop` 并不容易。通常我们也没有这个需要，毕竟 `Drop` trait 的用处就在于让清理工作自动完成。不过，有时候我们希望提前清理某个值。比如，用智能指针管理锁时，我们可能想提前释放锁，好让同一作用域里的其他代码获取它。
+
+Rust 不允许我们显式调用 `Drop` trait 的 `drop` 方法。如果想在作用域结束前丢弃一个值，可以把这个值传给标准库提供的 `std::mem::drop` 函数。
 
 如果我们像是示例 15-14 那样尝试调用 `Drop` trait 的 `drop` 方法，就会得到像示例 15-15 那样的编译错误：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="15-15" file-name="src/main.rs" caption="尝试手动调用 `Drop` trait 的 `drop` 方法提早清理">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch15-smart-pointers/listing-15-15/src/main.rs:here}}
 ```
 
-<span class="caption">示例 15-15：尝试手动调用 `Drop` trait 的 `drop` 方法提早清理</span>
+</Listing>
 
 如果尝试编译代码会得到如下错误：
 
@@ -58,13 +62,13 @@ Rust 不允许我们显式调用 `drop`，因为 Rust 仍然会在 `main` 结束
 
 `std::mem::drop` 函数与 `Drop` trait 中的 `drop` 方法不同。我们通过把想要强制提前丢弃的值作为参数传给它来调用。这个函数位于 prelude 中，因此我们可以修改示例 15-15 里的 `main`，改为调用 `drop` 函数，如示例 15-16 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="15-16" file-name="src/main.rs" caption="在值离开作用域之前调用 `std::mem::drop` 显式清理">
 
 ```rust
 {{#rustdoc_include ../listings/ch15-smart-pointers/listing-15-16/src/main.rs:here}}
 ```
 
-<span class="caption">示例 15-16：在值离开作用域之前调用 `std::mem::drop` 显式清理</span>
+</Listing>
 
 运行这段代码将打印出如下内容：
 

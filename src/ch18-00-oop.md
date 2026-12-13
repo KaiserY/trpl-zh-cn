@@ -1,3 +1,5 @@
+<a id="object-oriented-programming-features-of-rust"></a>
+
 # 面向对象编程特性
 
 [ch18-00-oop.md](https://github.com/rust-lang/book/blob/d46785983db2d2f94ca3d571db2cfbad0f5ad3e6/src/ch18-00-oop.md)

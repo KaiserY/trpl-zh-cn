@@ -18,25 +18,25 @@
 
 让我们从下面这个寻找列表中最大值的小程序开始，如示例 10-1 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-1" file-name="src/main.rs" caption="在一个数字列表中寻找最大值的函数">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-01/src/main.rs:here}}
 ```
 
-<span class="caption">示例 10-1：在一个数字列表中寻找最大值的函数</span>
+</Listing>
 
 我们把一个整数列表存进变量 `number_list`，再把列表中第一个数字的引用放进名为 `largest` 的变量。然后遍历列表中的所有数字：如果当前数字比 `largest` 中存储的数字更大，就更新这个变量中的引用。反之，如果当前数字小于或等于目前为止见到的最大值，这个变量就保持不变，代码继续处理列表中的下一个数字。当列表中所有数字都比较完后，`largest` 就会指向最大值；在这个例子里，它是 100。
 
 现在我们又接到一个任务：要在两个不同的数字列表中找出最大值。为此，我们可以选择把示例 10-1 中的代码复制一份，在程序的两个不同位置使用同样的逻辑，如示例 10-2 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-2" file-name="src/main.rs" caption="寻找**两个**数组最大值的代码">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-02/src/main.rs}}
 ```
 
-<span class="caption">示例 10-2：寻找**两个**数组最大值的代码</span>
+</Listing>
 
 虽然这段代码能工作，但复制代码既繁琐又容易出错。而且当我们想修改逻辑时，还得记得去更新多处地方。
 
@@ -44,13 +44,13 @@
 
 在示例 10-3 中，我们把寻找最大值的代码提取到了一个名为 `largest` 的函数中。然后调用这个函数，来找出示例 10-2 中两个列表里的最大值。将来如果我们还有别的 `i32` 值列表，也同样可以复用这个函数。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-3" file-name="src/main.rs" caption="抽象后的寻找两个数字列表最大值的代码">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-03/src/main.rs:here}}
 ```
 
-<span class="caption">示例 10-3：抽象后的寻找两个数字列表最大值的代码</span>
+</Listing>
 
 `largest` 函数有一个名为 `list` 的参数，它表示任何传给该函数的 `i32` 值切片。因此，当我们调用这个函数时，代码会运行在我们传入的具体值上。
 

@@ -12,19 +12,19 @@ Rust 和 Cargo 提供了一些功能，让你发布的包更容易被他人找�
 
 文档注释使用三条斜杠 `///`，而不是两条斜杠，并且支持使用 Markdown 标记来格式化文本。将文档注释放在它所说明的项之前。示例 14-1 展示了名为 `my_crate` 的 crate 中一个 `add_one` 函数的文档注释。
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="14-1" file-name="src/lib.rs" caption="一个函数的文档注释">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch14-more-about-cargo/listing-14-01/src/lib.rs}}
 ```
 
-<span class="caption">示例 14-1：一个函数的文档注释</span>
+</Listing>
 
 这里，我们描述了 `add_one` 函数的功能，接着以 `Examples` 为标题开始了一个小节，并给出了展示如何使用 `add_one` 函数的代码。可以运行 `cargo doc` 来根据这些文档注释生成 HTML 文档。这个命令会运行 Rust 自带的 `rustdoc` 工具，并将生成的 HTML 文档放到 *target/doc* 目录中。
 
 为了方便起见，运行 `cargo doc --open` 会为当前 crate 的文档构建 HTML（以及它所有依赖的文档），并在浏览器中打开结果。定位到 `add_one` 函数时，你会看到文档注释中的文本是如何被渲染的，如图 14-1 所示：
 
-<img alt="Rendered HTML documentation for the `add_one` function of `my_crate`" src="img/trpl14-01.png" class="center" />
+<img alt="my_crate 中 add_one 函数的 HTML 文档，包含函数签名、说明和用法示例。" src="img/trpl14-01.png" class="center" />
 
 <span class="caption">图 14-1：`add_one` 函数的文档注释 HTML</span>
 
@@ -53,29 +53,33 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 现在，如果我们修改函数或示例中的任意一方，使示例里的 `assert_eq!` 触发 panic，然后再次运行 `cargo test`，就会看到文档测试捕获到了示例与代码不同步的问题！
 
+<a id="commenting-contained-items"></a>
+
 #### 注释包含项的结构
 
 `//!` 这种文档注释风格为“包含这些注释的项”添加文档，而不是为“位于这些注释之后的项”添加文档。我们通常在 crate 根文件（按惯例是 _src/lib.rs_）或模块内部使用这种文档注释，为整个 crate 或整个模块编写说明。
 
 例如，为了添加描述包含 `add_one` 函数的 `my_crate` crate 的用途的文档，我们可以在 _src/lib.rs_ 文件开头加入以 `//!` 开头的文档注释，如示例 14-2 所示：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="14-2" file-name="src/lib.rs" caption="`my_crate` crate 整体的文档">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch14-more-about-cargo/listing-14-02/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 14-2：`my_crate` crate 整体的文档</span>
+</Listing>
 
 注意，最后一行以 `//!` 开头的注释后面没有任何代码。因为我们使用的是 `//!` 而不是 `///`，所以这里记录的是“包含这条注释的项”的文档，而不是“紧随这条注释之后的项”的文档。在这里，这个项就是 *src/lib.rs* 文件，也就是 crate 根。这些注释描述的是整个 crate。
 
 运行 `cargo doc --open` 后，这些注释会显示在 `my_crate` 文档首页的 crate 公有项列表上方，如图 14-2 所示：
 
-<img alt="Rendered HTML documentation with a comment for the crate as a whole" src="img/trpl14-02.png" class="center" />
+<img alt="my_crate 的文档首页，列出函数之前先显示介绍整个 crate 的文档注释。" src="img/trpl14-02.png" class="center" />
 
 <span class="caption">图 14-2：包含 `my_crate` 整体描述的注释所渲染的文档</span>
 
 项内部的文档注释特别适合用来描述 crate 和模块。使用它们来解释这个容器整体的目的，可以帮助用户理解 crate 的组织方式。
+
+<a id="exporting-a-convenient-public-api-with-pub-use"></a>
 
 ### 导出实用的公有 API
 
@@ -87,17 +91,17 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 例如，假设我们创建了一个名为 `art` 的库，用来建模艺术概念。在这个库里，有两个模块：`kinds` 模块包含两个枚举 `PrimaryColor` 和 `SecondaryColor`，`utils` 模块包含一个名为 `mix` 的函数，如示例 14-3 所示：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="14-3" file-name="src/lib.rs" caption="一个库 `art` 其组织包含 `kinds` 和 `utils` 模块">
 
 ```rust,noplayground,test_harness
 {{#rustdoc_include ../listings/ch14-more-about-cargo/listing-14-03/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 14-3：一个库 `art` 其组织包含 `kinds` 和 `utils` 模块</span>
+</Listing>
 
 图 14-3 展示了 `cargo doc` 为这个 crate 生成的文档首页。
 
-<img alt="Rendered documentation for the `art` crate that lists the `kinds` and `utils` modules" src="img/trpl14-03.png" class="center" />
+<img alt="art 的文档首页列出了 kinds 和 utils 两个模块。" src="img/trpl14-03.png" class="center" />
 
 <span class="caption">图 14-3：包含 `kinds` 和 `utils` 模块的库 `art` 的文档首页</span>
 
@@ -105,41 +109,41 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 依赖这个库的另一个 crate 需要使用 `use` 语句，把 `art` 中的项引入作用域，同时必须指定当前定义的模块结构。示例 14-4 展示了一个使用 `art` crate 中 `PrimaryColor` 和 `mix` 的 crate：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="14-4" file-name="src/main.rs" caption="一个通过导出内部结构使用 `art` crate 中项的 crate">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch14-more-about-cargo/listing-14-04/src/main.rs}}
 ```
 
-<span class="caption">示例 14-4：一个通过导出内部结构使用 `art` crate 中项的 crate</span>
+</Listing>
 
 示例 14-4 中这段代码的作者，必须先弄清楚 `PrimaryColor` 在 `kinds` 模块中，而 `mix` 在 `utils` 模块中。`art` crate 的模块结构，对开发 `art` crate 的人来说比对使用它的人更有意义。这种内部结构并没有给想理解如何使用 `art` crate 的人提供有价值的信息，反而会带来困惑，因为用户必须先搞清楚该去哪里找需要的内容，还要在 `use` 语句中写出模块名。
 
 为了从公有 API 中去掉内部组织细节，我们可以修改示例 14-3 中的 `art` crate，加入 `pub use` 语句，在顶层重导出这些项，如示例 14-5 所示：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="14-5" file-name="src/lib.rs" caption="增加 `pub use` 语句重导出项">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch14-more-about-cargo/listing-14-05/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 14-5：增加 `pub use` 语句重导出项</span>
+</Listing>
 
 现在，`cargo doc` 为这个 crate 生成的 API 文档会在首页列出这些重导出项及其链接，如图 14-4 所示，这使 `PrimaryColor`、`SecondaryColor` 和 `mix` 更容易被找到。
 
-<img alt="Rendered documentation for the `art` crate with the re-exports on the front page" src="img/trpl14-04.png" class="center" />
+<img alt="art 的文档首页直接列出了通过 pub use 重新导出的项。" src="img/trpl14-04.png" class="center" />
 
 <span class="caption">图 14-4：列出重导出项的 `art` 文档首页</span>
 
 `art` crate 的用户仍然可以像示例 14-4 那样看到并使用示例 14-3 中的内部结构，也可以使用示例 14-5 中更方便的结构，如示例 14-6 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="14-6" file-name="src/main.rs" caption="一个使用 `art` crate 中重导出项的程序">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch14-more-about-cargo/listing-14-06/src/main.rs:here}}
 ```
 
-<span class="caption">示例 14-6：一个使用 `art` crate 中重导出项的程序</span>
+</Listing>
 
 在存在很多嵌套模块的情况下，使用 `pub use` 将类型重导出到顶层，会显著改善使用这个 crate 的体验。`pub use` 的另一个常见用法，是把当前 crate 的某个依赖中的定义重新导出，让那个 crate 的定义成为你这个 crate 公有 API 的一部分。
 
@@ -244,6 +248,9 @@ You may press ctrl-c to skip waiting; the crate should be available shortly.
 ### 发布现有 crate 的新版本
 
 当你修改了 crate 并准备发布新版本时，修改 *Cargo.toml* 中 `version` 的值。请使用[语义化版本控制规则][semver]，根据修改的类型决定下一个版本号。然后再次运行 `cargo publish` 来上传新版本。
+
+<a id="removing-versions-from-cratesio-with-cargo-yank"></a>
+<a id="deprecating-versions-from-cratesio-with-cargo-yank"></a>
 
 ### 使用 `cargo yank` 从 Crates.io 撤回版本
 

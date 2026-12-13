@@ -21,17 +21,13 @@ async 模型提供了一组不同的，而且归根结底是互补的权衡。�
 
 如果你同时既需要并行，又需要并发，那也完全不必在“线程”和“async”之间二选一。你可以自由地把它们组合起来，让每一种都去做自己最擅长的那一部分。比如，示例 17-25 展示的就是一种在现实 Rust 代码里相当常见的组合方式。
 
-<figure class="listing">
-
-<span class="file-name">文件名：src/main.rs</span>
+<Listing number="17-25" caption="在线程中用阻塞代码发送消息，并在 async 代码块中等待这些消息" file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch17-async-await/listing-17-25/src/main.rs:all}}
 ```
 
-<figcaption>示例 17-25：在线程中用阻塞代码发送消息，并在 async 代码块中等待这些消息</figcaption>
-
-</figure>
+</Listing>
 
 我们先创建一个异步信道，然后启动一个线程，用 `move` 关键字把信道发送端的所有权移入线程中。在那个线程里，我们发送 1 到 10 这些数字，并在每次发送之间睡眠 1 秒。最后，我们像本章前面一直做的那样，把一个由 async 代码块构造出来的 future 交给 `trpl::block_on` 去执行。在这个 future 里，我们等待那些消息，就像前面那些消息传递示例里做的一样。
 

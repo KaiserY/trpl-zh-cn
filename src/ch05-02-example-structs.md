@@ -6,13 +6,13 @@
 
 使用 Cargo 新建一个叫做 *rectangles* 的二进制程序，它获取以像素为单位的长方形的宽度和高度，并计算出长方形的面积。示例 5-8 显示了位于项目的 *src/main.rs* 中的小程序，它刚刚好实现此功能：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="5-8" file-name="src/main.rs" caption="通过分别指定长方形的宽和高的变量来计算长方形面积">
 
 ```rust
 {{#rustdoc_include ../listings/ch05-using-structs-to-structure-related-data/listing-05-08/src/main.rs:all}}
 ```
 
-<span class="caption">示例 5-8：通过分别指定长方形的宽和高的变量来计算长方形面积</span>
+</Listing>
 
 现在使用 `cargo run` 运行程序：
 
@@ -34,13 +34,13 @@
 
 示例 5-9 展示了使用元组的另一个程序版本。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="5-9" file-name="src/main.rs" caption="使用元组来指定长方形的宽高">
 
 ```rust
 {{#rustdoc_include ../listings/ch05-using-structs-to-structure-related-data/listing-05-09/src/main.rs}}
 ```
 
-<span class="caption">示例 5-9：使用元组来指定长方形的宽高</span>
+</Listing>
 
 在某种程度上说，这个程序更好一点了。元组帮助我们增加了一些结构性，并且现在只需传一个参数。不过在另一方面，这个版本却有一点不明确了：元组并没有给出元素的名称，所以计算变得更费解了，因为不得不使用索引来获取元组的每一部分。
 
@@ -52,13 +52,13 @@
 
 我们使用结构体为数据命名来为其赋予意义。我们可以将我们正在使用的元组转换成一个有整体名称而且每个部分也有对应名字的结构体，如示例 5-10 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="5-10" file-name="src/main.rs" caption="定义 `Rectangle` 结构体">
 
 ```rust
 {{#rustdoc_include ../listings/ch05-using-structs-to-structure-related-data/listing-05-10/src/main.rs}}
 ```
 
-<span class="caption">示例 5-10：定义 `Rectangle` 结构体</span>
+</Listing>
 
 这里我们定义了一个结构体并称其为 `Rectangle`。在大括号中定义了字段 `width` 和 `height`，类型都是 `u32`。接着在 `main` 中，我们创建了一个具体的 `Rectangle` 实例，它的宽是 `30`，高是 `50`。
 
@@ -72,13 +72,13 @@
 
 在调试程序时打印出 `Rectangle` 实例来查看其所有字段的值非常有用。示例 5-11 像前面章节那样尝试使用 [`println!` 宏][println]。但这并不行。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="5-11" file-name="src/main.rs" caption="尝试打印出 `Rectangle` 实例">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch05-using-structs-to-structure-related-data/listing-05-11/src/main.rs}}
 ```
 
-<span class="caption">示例 5-11：尝试打印出 `Rectangle` 实例</span>
+</Listing>
 
 当我们运行这个代码时，会出现带有如下核心信息的错误：
 
@@ -110,13 +110,13 @@
 
 Rust **确实** 包含了打印出调试信息的功能，不过我们必须为结构体显式选择这个功能。为此，在结构体定义之前加上外部属性 `#[derive(Debug)]`，如示例 5-12 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="5-12" file-name="src/main.rs" caption="增加属性来派生 `Debug` trait，并使用调试格式打印 `Rectangle` 实例">
 
 ```rust
 {{#rustdoc_include ../listings/ch05-using-structs-to-structure-related-data/listing-05-12/src/main.rs}}
 ```
 
-<span class="caption">示例 5-12：增加属性来派生 `Debug` trait，并使用调试格式打印 `Rectangle` 实例</span>
+</Listing>
 
 现在我们再运行这个程序时，就不会有任何错误，并会出现如下输出：
 

@@ -30,13 +30,13 @@
 
 测试社区中一直存在关于是否应该对私有函数直接进行测试的论战，而在其他语言中想要测试私有函数是一件困难的，甚至是不可能的事。不过无论你坚持哪种测试意识形态，Rust 的私有性规则确实允许你测试私有函数。考虑示例 11-12 中带有私有函数 `internal_adder` 的代码。
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="11-12" file-name="src/lib.rs" caption="测试私有函数">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch11-writing-automated-tests/listing-11-12/src/lib.rs}}
 ```
 
-<span class="caption">示例 11-12：测试私有函数</span>
+</Listing>
 
 注意 `internal_adder` 函数并没有标记为 `pub`。测试也只是 Rust 代码，而 `tests` 模块也只是另一个模块。正如[“路径用于引用模块树中的项”][paths] 部分所说，子模块中的项可以使用其祖先模块中的项。在这个测试中，我们通过 `use super::*` 将 `tests` 模块父模块中的所有项引入作用域，然后测试就可以调用 `internal_adder`。如果你并不认为应该测试私有函数，Rust 也不会强迫你这么做。
 
@@ -62,13 +62,13 @@ adder
 
 将示例 11-13 中的代码输入到 *tests/integration_test.rs* 文件中。
 
-<span class="filename">文件名：tests/integration_test.rs</span>
+<Listing number="11-13" file-name="tests/integration_test.rs" caption="一个 `adder` crate 中函数的集成测试">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch11-writing-automated-tests/listing-11-13/tests/integration_test.rs}}
 ```
 
-<span class="caption">示例 11-13：一个 `adder` crate 中函数的集成测试</span>
+</Listing>
 
 因为每一个 *tests* 目录中的测试文件都是完全独立的 crate，所以需要将库引入到每个测试 crate 的作用域中。为此与单元测试不同，我们需要在文件顶部添加 `use adder::add_two;`，这在单元测试中是不需要的。
 

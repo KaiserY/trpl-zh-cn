@@ -75,13 +75,13 @@ Rust 代码中的函数名和变量名通常使用 *snake case* 风格。在 sna
 
 实际上，我们已经使用过语句和表达式。使用 `let` 关键字创建变量并绑定一个值是一个语句。在示例 3-1 中，`let y = 6;` 是一个语句。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="3-1" file-name="src/main.rs" caption="包含一个语句的 `main` 函数定义">
 
 ```rust
 {{#rustdoc_include ../listings/ch03-common-programming-concepts/listing-03-01/src/main.rs}}
 ```
 
-<span class="caption">示例 3-1：包含一个语句的 `main` 函数定义</span>
+</Listing>
 
 函数定义本身也是语句，因此前面的整个例子本身也是一条语句。（不过，正如我们稍后会看到的，**调用**函数并不是语句。）
 

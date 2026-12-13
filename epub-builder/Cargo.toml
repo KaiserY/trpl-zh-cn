@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+mdbook-trpl = { path = "../packages/mdbook-trpl" }
 regex = "1.10"
 percent-encoding = "2.3"
 pulldown-cmark = { version = "0.13.4", default-features = false }

@@ -28,13 +28,13 @@ $ cargo test -- --test-threads=1
 
 例如，示例 11-10 有一个无意义的函数，它打印出其参数的值并接着返回 10。接着还有一个会通过的测试和一个会失败的测试：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="11-10" file-name="src/lib.rs" caption="一个调用了 `println!` 的函数的测试">
 
 ```rust,panics,noplayground
 {{#rustdoc_include ../listings/ch11-writing-automated-tests/listing-11-10/src/lib.rs}}
 ```
 
-<span class="caption">示例 11-10：一个调用了 `println!` 的函数的测试</span>
+</Listing>
 
 运行 `cargo test` 将会看到这些测试的输出：
 
@@ -62,13 +62,13 @@ $ cargo test -- --show-output
 
 为了展示如何运行部分测试，示例 11-11 为 `add_two` 函数创建了三个测试，我们可以选择具体运行哪一个：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="11-11" file-name="src/lib.rs" caption="不同名称的三个测试">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch11-writing-automated-tests/listing-11-11/src/lib.rs}}
 ```
 
-<span class="caption">示例 11-11：不同名称的三个测试</span>
+</Listing>
 
 如果没有传递任何参数就运行测试，如你所见，所有测试都会并行运行：
 

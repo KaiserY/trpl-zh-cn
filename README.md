@@ -4,7 +4,7 @@
 
 ## 状态
 
-- 2024 edtion 施工完毕。
+- 本译本对应 Rust 2024 Edition。
 
 PS:
 
@@ -36,10 +36,48 @@ cd 到项目目录，然后开始构建。构建好的静态文档会出现在 "
 mdbook build
 ```
 
-在本地部署 HTTP 服务器以阅读文档：
+构建网页版时，mdBook 会通过 Cargo 运行[两个预处理器](packages/mdbook-trpl)。首次构建需要下载 Rust 依赖。它们只处理排版，译文直接写在 `src/*.md` 中。
+
+本地预览时，可以运行以下命令启动 HTTP 服务器。
 
 ```bash
 mdbook serve
+```
+
+### 同步英文原版
+
+保留每章开头的原文链接。校对时从链接中的提交开始查看上游差异，校对完成后再更新链接。示例沿用原版的 `<Listing>`、`number` 和 `file-name`，只翻译 `caption` 的内容。保留示例中的代码、引用路径、锚点和编译选项。例如：
+
+````markdown
+<Listing number="1-1" file-name="main.rs" caption="一个打印 `Hello, world!` 的程序">
+
+```rust
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+</Listing>
+````
+
+示例编号和文件名前缀由各输出格式自动添加。无需手写 `<figure class="listing">`、文件名或示例说明的 HTML。正文插图和表格继续沿用原版的标记。原文中以 `> Note: ` 开头的提示写作 `> 注意：`，带标题的旁注保留 Markdown 引用和标题层级。
+
+### 测试
+
+CI 使用 Rust 1.99.1 和 mdBook 0.5.4。第十七章的示例依赖和原版同步的 [trpl](packages/trpl) 配套库。在仓库根目录运行以下命令可以复现 CI 的示例测试。
+
+```bash
+cargo +1.99.1 test --locked --manifest-path packages/mdbook-trpl/Cargo.toml
+cargo +1.99.1 test --locked --manifest-path packages/trpl/Cargo.toml
+cargo +1.99.1 test --locked --manifest-path epub-builder/Cargo.toml
+cargo +1.99.1 build --locked --manifest-path packages/trpl/Cargo.toml
+RUSTUP_TOOLCHAIN=1.99.1 mdbook test --library-path packages/trpl/target/debug/deps
+```
+
+如果英文原版在相邻的 `../book` 目录中，还可以逐章比对目录顺序、示例编号、文件名和代码引用。测试只读取两个仓库的文件。若英文原版存放在其他目录，请将环境变量 `TRPL_UPSTREAM` 设为其绝对路径。
+
+```bash
+cargo test --locked --manifest-path packages/mdbook-trpl/Cargo.toml --test book -- --include-ignored
 ```
 
 ## 社区资源
@@ -53,6 +91,7 @@ mdbook serve
 [Rust 程序设计语言 简体中文版.pdf](https://kaisery.github.io/trpl-zh-cn/Rust%20%E7%A8%8B%E5%BA%8F%E8%AE%BE%E8%AE%A1%E8%AF%AD%E8%A8%80%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%E7%89%88.pdf)
 
 - 由 [mdbook-typst-pdf](https://github.com/KaiserY/mdbook-typst-pdf) 生成，有任何问题欢迎 issue 或 PR
+- 本地构建 PDF 需要 `mdbook-typst-pdf` 0.8.0 或更高版本和 [模板](custom-template.typ) 中使用的 Noto 字体。只构建 HTML 时可以跳过 PDF 渲染器。
 
 ## EPUB
 

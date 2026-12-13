@@ -1,20 +1,25 @@
+<a id="turning-our-single-threaded-server-into-a-multithreaded-server"></a>
+<a id="from-single-threaded-to-multithreaded-server"></a>
+
 ## 将单线程 server 变为多线程 server
 
 [ch21-02-multithreaded.md](https://github.com/rust-lang/book/blob/1500248d8f230566e4ec9f27fcbb8fe9e2898ab1/src/ch21-02-multithreaded.md)
 
 目前服务端会依次处理每一个请求，意味着它在完成第一个连接的处理之前不会处理第二个连接。如果服务端正接收越来越多的请求，这类串行操作会使性能越来越差。如果一个请求花费很长时间来处理，随后而来的请求则不得不等待这个长请求结束，即便这些新请求可以很快就处理完。我们需要修复这种情况，不过首先让我们实际尝试一下这个问题。
 
+<a id="simulating-a-slow-request-in-the-current-server-implementation"></a>
+
 ### 模拟慢请求
 
 让我们看看一个慢请求如何影响当前服务端实现中的其他请求。示例 21-10 通过模拟慢响应实现了 */sleep* 请求处理，它会使服务端在响应之前休眠五秒。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-10" file-name="src/main.rs" caption="通过休眠五秒来模拟慢请求">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-10/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-10: 通过休眠五秒来模拟慢请求</span>
+</Listing>
 
 从 `if` 切换到 `match` 后现在有三个分支了。我们需要显式地匹配一个 slice 的 `request_line` 以模式匹配字符串字面值。`match` 不会像相等方法那样自动引用和解引用。
 
@@ -40,35 +45,41 @@
 
 类似于第十二章项目中使用的测试驱动开发。这里将要使用编译器驱动开发（compiler-driven development）。我们将编写调用所期望的函数的代码，接着观察编译器错误告诉我们接下来需要修改什么使得代码可以工作。不过在开始之前，我们将探索不会作为起点使用的技术。
 
+<a id="code-structure-if-we-could-spawn-a-thread-for-each-request"></a>
+
 #### 为每一个请求分配线程
 
 首先，让我们探索一下如果为每一个连接都创建一个线程的代码看起来如何。这并不是最终方案，因为正如之前讲到的它会潜在的分配无限的线程，不过这是一个可用的多线程服务端的起点。接着我们会增加线程池作为改进，这样比较两个方案将会更容易。示例 21-11 展示了 `main` 的改变，它在 `for` 循环中为每一个流分配了一个新线程进行处理：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-11" file-name="src/main.rs" caption="为每一个流新建一个线程">
 
 ```rust,no_run
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-11/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-11: 为每一个流新建一个线程</span>
+</Listing>
 
 正如第十六章讲到的，`thread::spawn` 会创建一个新线程并在其中运行闭包中的代码。如果运行这段代码并在在浏览器中加载 */sleep*，接着在另两个浏览器标签页中加载 */*，确实会发现 */* 请求不必等待 */sleep* 结束。不过正如之前提到的，这最终会使系统崩溃因为我们会无限制地创建新线程。
 
 你可能也会回想起第十七章中正是这一类情况才是 async 和 await 真正闪光的地方！在我们用线程池构建项目时请记住并思考这与异步有什么不同或相同的地方。
 
+<a id="creating-a-similar-interface-for-a-finite-number-of-threads"></a>
+
 #### 创建有限数量的线程
 
 我们期望线程池以类似且熟悉的方式工作，以便从线程切换到线程池并不会对使用该 API 的代码做出大幅修改。示例 21-12 展示我们希望用来替换 `thread::spawn` 的 `ThreadPool` 结构体的假想接口：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="21-12" file-name="src/main.rs" caption="假想的 `ThreadPool` 接口">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-12/src/main.rs:here}}
 ```
 
-<span class="caption">示例 21-12: 假想的 `ThreadPool` 接口</span>
+</Listing>
 
 我们使用 `ThreadPool::new` 创建一个具有可配置线程数的新线程池，在这里是四。这样在 `for` 循环中，`pool.execute` 有着类似 `thread::spawn` 的接口，它获取一个线程池运行于每一个流的闭包。我们需要实现 `pool.execute`，使其能够接收闭包并将其传递给线程池中的线程执行。这段代码还不能编译，但我们可以尝试让编译器指导我们如何修复它。
+
+<a id="building-the-threadpool-struct-using-compiler-driven-development"></a>
 
 #### 采用编译器驱动开发构建 `ThreadPool`
 
@@ -82,19 +93,23 @@
 
 创建 *src/lib.rs* 文件，它包含了目前可用的最简单的 `ThreadPool` 定义：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing file-name="src/lib.rs">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/no-listing-01-define-threadpool-struct/src/lib.rs}}
 ```
 
+</Listing>
+
 接着编辑 *main.rs* 文件通过在 *src/main.rs* 的开头增加如下代码将 `ThreadPool` 从库 crate 引入作用域：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing file-name="src/main.rs">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch21-web-server/no-listing-01-define-threadpool-struct/src/main.rs:here}}
 ```
+
+</Listing>
 
 这仍然不能工作，再次尝试运行来得到下一个需要解决的错误：
 
@@ -104,11 +119,13 @@
 
 此错误表明下一步是为 `ThreadPool` 创建一个叫做 `new` 的关联函数。我们还知道 `new` 需要有一个参数可以接受 `4`，而且 `new` 应该返回 `ThreadPool` 实例。让我们实现拥有此特征的最小化 `new` 函数：
 
-<span class="filename">文件夹：src/lib.rs</span>
+<Listing file-name="src/lib.rs">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/no-listing-02-impl-threadpool-new/src/lib.rs}}
 ```
+
+</Listing>
 
 这里选择 `usize` 作为 `size` 参数的类型，因为我们知道线程数为负没有意义。我们还知道将使用 `4` 作为线程集合的元素数量，这也就是使用 `usize` 类型的原因，如第三章 [“整型”][integer-types] 部分所讲。
 
@@ -134,11 +151,13 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 `F` 还有 trait 约束 `Send` 和生命周期绑定 `'static`，这对我们的情况也是有意义的：需要 `Send` 来将闭包从一个线程转移到另一个线程，而 `'static` 是因为并不知道线程会执行多久。让我们编写一个使用带有这些约束的泛型参数 `F` 的 `ThreadPool` 的 `execute` 方法：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing file-name="src/lib.rs">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/no-listing-03-define-execute/src/lib.rs:here}}
 ```
+
+</Listing>
 
 `FnOnce` trait 仍然需要之后的 `()`，因为这里的 `FnOnce` 代表一个没有参数也没有返回值的闭包。正如函数的定义，返回值类型可以从签名中省略，不过即便没有参数也需要括号。
 
@@ -150,7 +169,7 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 现在就只有警告了！这意味着能够编译了！注意如果尝试 `cargo run` 运行程序并在浏览器中发起请求，仍会在浏览器中出现在本章开始时那样的错误。这个库实际上还没有调用传递给 `execute` 的闭包！
 
-> 一个你可能听说过的关于像 Haskell 和 Rust 这样有严格编译器的语言的说法是 “如果代码能够编译，它就能工作”。不过这个说法并不是普适的。我们的项目可以编译，不过它完全没有做任何工作！如果构建一个真实且功能完整的项目，则需花费大量的时间来开始编写单元测试来检查代码能否编译 **并且** 拥有期望的行为。
+> 注意：说起 Haskell 和 Rust 这类编译器很严格的语言，你也许听过一句话：“只要能通过编译，代码就能正常工作。” 这话并不总是成立。我们的项目已经能编译了，却什么也没做！如果要开发一个功能完整的实际项目，现在正是开始编写单元测试的好时机。我们要确认代码既能通过编译，行为也符合预期。
 
 思考一下：如果这里要执行的是一个 `future` 而不是闭包会有什么不同？
 
@@ -158,13 +177,13 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 这里并没有对 `new` 和 `execute` 的参数做任何操作。让我们用期望的行为来实现这些函数。以考虑 `new` 作为开始。之前选择使用无符号类型作为 `size` 参数的类型，因为线程数为负的线程池没有意义。然而，线程数为零的线程池同样没有意义，不过零是一个完全有效的 `usize` 值。让我们增加在返回 `ThreadPool` 实例之前检查 `size` 是否大于零的代码，并使用 `assert!` 宏在得到零时 panic，如示例 21-13 所示：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-13" file-name="src/lib.rs" caption="实现 `ThreadPool::new` 在 `size` 为零时 panic">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-13/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-13: 实现 `ThreadPool::new` 在 `size` 为零时 panic</span>
+</Listing>
 
 这里也用文档注释为 `ThreadPool` 增加了一些文档。注意这里遵循了良好的文档实践并增加了一个部分来提示函数会 panic 的情况，正如第十四章所讨论的。尝试运行 `cargo doc --open` 并点击 `ThreadPool` 结构体来查看生成的 `new` 的文档看起来如何！
 
@@ -190,19 +209,21 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 示例 21-14 中的代码可以编译，不过实际上还并没有创建任何线程。我们改变了 `ThreadPool` 的定义来存放一个 `thread::JoinHandle<()>` 的 vector 实例，使用 `size` 容量来初始化，并设置一个 `for` 循环来运行创建线程的代码，并返回包含这些线程的 `ThreadPool` 实例：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-14" file-name="src/lib.rs" caption="为 `ThreadPool` 创建一个 vector 来存放线程">
 
 ```rust,ignore,not_desired_behavior
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-14/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-14: 为 `ThreadPool` 创建一个 vector 来存放线程</span>
+</Listing>
 
 这里将 `std::thread` 引入库 crate 的作用域，因为使用了 `thread::JoinHandle` 作为 `ThreadPool` 中 vector 元素的类型。
 
 在得到了有效的数量之后，`ThreadPool` 新建一个存放 `size` 个元素的 vector。`with_capacity` 函数与 `Vec::new` 做了同样的工作，不过有一个重要的区别：它为 vector 预先分配空间。因为已经知道了 vector 中需要 `size` 个元素，预先进行分配比仅仅 `Vec::new` 要稍微有效率一些，因为 `Vec::new` 随着插入元素而重新改变大小。
 
 如果再次运行 `cargo check`，它应该会成功。
+
+<a id="a-worker-struct-responsible-for-sending-code-from-the-threadpool-to-a-thread"></a>
 
 #### 将代码从 `ThreadPool` 发送给线程
 
@@ -225,13 +246,13 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 准备好了吗？示例 21-15 就是一个做出了上述修改的例子：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-15" file-name="src/lib.rs" caption="修改 `ThreadPool` 存放 `Worker` 实例而不是直接存放线程">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-15/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-15: 修改 `ThreadPool` 存放 `Worker` 实例而不是直接存放线程</span>
+</Listing>
 
 这里将 `ThreadPool` 中字段名从 `threads` 改为 `workers`，因为它现在存储 `Worker` 而不是 `JoinHandle<()>`。使用 `for` 循环中的计数作为 `Worker::new` 的参数，并将每一个新建的 `Worker` 存储在叫做 `workers` 的 vector 中。
 
@@ -257,25 +278,25 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 让我们以在 `ThreadPool::new` 中创建信道并让 `ThreadPool` 实例充当发送者开始，如示例 21-16 所示。`Job` 结构体目前为空，但它将作为我们通过通道发送的类型：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-16" file-name="src/lib.rs" caption="修改 `ThreadPool` 来储存一个传输 `Job` 实例的发送者">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-16/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-16: 修改 `ThreadPool` 来储存一个传输 `Job` 实例的发送者</span>
+</Listing>
 
 在 `ThreadPool::new` 中，新建了一个信道，并接着让线程池持有发送端。这段代码能够成功编译。
 
 让我们尝试在线程池创建每个 worker 时将接收端传递给它们。须知我们希望在 worker 所分配的线程中使用接收者，所以将在闭包中引用 `receiver` 参数。示例 21-17 中展示的代码还不能编译：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-17" file-name="src/lib.rs" caption="将信道的接收端传递给 worker">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-17/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-17: 将信道的接收端传递给 worker</span>
+</Listing>
 
 这是一些简单而直观的修改：将接收端传递进了 `Worker::new`，并接着在闭包中使用它。
 
@@ -291,13 +312,13 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 回忆一下第十六章讨论的线程安全智能指针，为了在多个线程间共享所有权并允许线程修改其值，需要使用 `Arc<Mutex<T>>`。`Arc` 使得多个 `Worker` 实例拥有接收端，而 `Mutex` 则确保一次只有一个 `Worker` 能从接收端得到任务。示例 21-18 展示了所需的修改：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-18" file-name="src/lib.rs" caption="使用 `Arc` 和 `Mutex` 在 worker 间共享接收者">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-18/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-18: 使用 `Arc` 和 `Mutex` 在 worker 间共享接收者</span>
+</Listing>
 
 在 `ThreadPool::new` 中，将接收端放入 `Arc` 和 `Mutex` 中。对于每一个新 `Worker` `Arc` 来增加引用计数，如此这些 `Worker` 实例就可以共享接收者的所有权了。
 
@@ -307,25 +328,25 @@ pub fn spawn<F, T>(f: F) -> JoinHandle<T>
 
 最后让我们实现 `ThreadPool` 上的 `execute` 方法。同时也要修改 `Job` 结构体：它将不再是结构体，`Job` 将是一个有着 `execute` 接收到的闭包类型的 trait 对象的类型别名。第二十章 [“类型同义词与类型别名”][type-aliases] 部分提到过，类型别名允许将长的类型变短。观察示例 21-19：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-19" file-name="src/lib.rs" caption="为存放每一个闭包的 `Box` 创建一个 `Job` 类型别名，接着在信道中发出任务">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-19/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-19: 为存放每一个闭包的 `Box` 创建一个 `Job` 类型别名，接着在信道中发出任务</span>
+</Listing>
 
 在使用 `execute` 得到的闭包新建 `Job` 实例之后，将这些任务从信道的发送端发出。这里调用 `send` 上的 `unwrap`，因为发送可能会失败，这可能发生于例如停止了所有线程执行的情况，这意味着接收端停止接收新消息了。不过目前我们无法停止线程执行；只要线程池存在它们就会一直执行。使用 `unwrap` 是因为我们知道失败不可能发生，不过编译器不知道这些。
 
 不过到此事情还没有结束！在 `Worker` 中，传递给 `thread::spawn` 的闭包仍然还只是 **引用** 了信道的接收端。相反我们需要闭包一直循环，向信道的接收端请求任务，并在得到任务时执行它们。如示例 21-20 对 `Worker::new` 做出修改：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-20" file-name="src/lib.rs" caption="在 worker 线程中接收并执行任务">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-20/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-20: 在 worker 线程中接收并执行任务</span>
+</Listing>
 
 这里，首先在 `receiver` 上调用了 `lock` 来获取互斥器，接着 `unwrap` 在出现任何错误时 panic。如果互斥器处于一种叫做 **被污染**（*poisoned*）的状态时获取锁可能会失败，这可能发生于其他线程在持有锁时 panic 了且没有释放锁。在这种情况下，调用 `unwrap` 使其 panic 是正确的行为。请随意将 `unwrap` 改为包含有意义错误信息的 `expect`。
 
@@ -375,19 +396,19 @@ Worker 2 got a job; executing.
 
 成功了！现在我们有了一个可以异步执行连接的线程池！它绝不会创建超过四个线程，所以当服务端收到大量请求时系统也不会负担过重。如果请求 */sleep*，server 也能够通过另外一个线程处理其他请求。
 
-> 注意如果同时在多个浏览器窗口打开 */sleep*，它们可能会彼此间隔地加载 5 秒，因为一些浏览器出于缓存的原因会顺序执行相同请求的多个实例。这些限制并不是由于我们的 web 服务端造成的。
+> 注意：如果你在多个浏览器窗口中同时打开 */sleep*，可能会看到这些页面每隔 5 秒才加载完一个。有些浏览器出于缓存的考虑，会把相同的请求排成一队，逐个发送。这个限制来自浏览器，我们的 Web 服务器仍然可以并发处理请求。
 
 现在正适合停下来想一想：如果示例 21-18、21-19 和 21-20 中，待执行的工作不是一个闭包而是 future，那么这些代码会有哪些不同？哪些类型会变？方法签名会不会变化？哪些部分又会保持不变？
 
 在学习了第十七章和第十八章的 `while let` 循环之后，你可能会好奇为何不能如此编写 worker 线程，如示例 21-21 所示：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="21-21" file-name="src/lib.rs" caption="一个使用 `while let` 的 `Worker::new` 替代实现">
 
 ```rust,ignore,not_desired_behavior
 {{#rustdoc_include ../listings/ch21-web-server/listing-21-21/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 21-21: 一个使用 `while let` 的 `Worker::new` 替代实现</span>
+</Listing>
 
 这段代码可以编译和运行，但是并不会产生所期望的线程行为：一个慢请求仍然会导致其他请求等待执行。其原因有些微妙：`Mutex` 结构体没有公有 `unlock` 方法，因为锁的所有权依赖 `lock` 方法返回的 `LockResult<MutexGuard<T>>` 中 `MutexGuard<T>` 的生命周期。这允许借用检查器在编译时确保绝不会在没有持有锁的情况下访问由 `Mutex` 守护的资源，不过如果没有认真的思考 `MutexGuard<T>` 的生命周期的话，也可能会导致比预期更久的持有锁。
 

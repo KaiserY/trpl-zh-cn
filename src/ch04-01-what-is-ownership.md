@@ -2,11 +2,11 @@
 
 [ch04-01-what-is-ownership.md](https://github.com/rust-lang/book/blob/05d114287b7d6f6c9253d5242540f00fbd6172ab/src/ch04-01-what-is-ownership.md)
 
-**所有权**（*ownership*）是 Rust 用于如何管理内存的一组规则。所有程序都必须管理其运行时使用计算机内存的方式。一些语言中具有垃圾回收机制，在程序运行时有规律地寻找不再使用的内存；在另一些语言中，程序员必须亲自分配和释放内存。Rust 则选择了第三种方式：通过所有权系统管理内存，编译器在编译时会根据一系列的规则进行检查。如果违反了任何这些规则，程序都不能编译。在运行时，所有权系统的任何功能都不会减慢程序的运行。
+**所有权**（*ownership*）是一组规则，决定了 Rust 程序如何管理内存。所有程序都得设法管理运行时使用的内存。有些语言采用垃圾回收机制，在程序运行时定期查找不再使用的内存。另一些语言则要求程序员显式地分配和释放内存。Rust 采用了第三种方式，通过所有权系统来管理内存。编译器会检查程序是否遵守所有权规则。只要违反其中任何一条，程序就无法通过编译。所有权系统的这些检查不会拖慢程序的运行速度。
 
-因为所有权对很多程序员来说都是一个新概念，需要一些时间来适应。好消息是随着你对 Rust 和所有权系统的规则越来越有经验，你就越能自然地编写出安全和高效的代码。持之以恒！
+对许多程序员来说，所有权是个新概念，需要花些时间来适应。好消息是，随着你对 Rust 和所有权规则越来越熟悉，写出既安全又高效的代码也会变得越来越自然。坚持下去！
 
-当你理解了所有权，你将有一个坚实的基础来理解那些使 Rust 独特的功能。在本章中，你将通过完成一些示例来学习所有权，这些示例基于一个常用的数据结构：字符串。
+理解了所有权，你就为学习 Rust 的许多独特功能打下了坚实的基础。本章将以一种常用的数据结构——字符串——为例，带你一步步了解所有权。
 
 > ### 栈（Stack）与堆（Heap）
 >
@@ -34,7 +34,7 @@
 
 ### 变量作用域
 
-既然我们已经掌握了基本语法，将不会在之后的例子中包含 `fn main() {` 代码，所以如果你是一路跟过来的，必须手动将之后例子的代码放入一个 `main` 函数中。这样，例子将显得更加简明，使我们可以关注实际细节而不是样板代码。
+既然我们已经掌握了基本语法，接下来的例子就省略 `fn main() {` 这样的样板代码了。如果你一路跟着动手练习，记得把示例代码放到 `main` 函数里。这样可以让例子更简短，方便我们关注要讲解的细节。
 
 在所有权的第一个例子中，我们看看一些变量的 **作用域**（*scope*）。作用域是一个项（item）在程序中有效的范围。假设有这样一个变量：
 
@@ -44,11 +44,13 @@ let s = "hello";
 
 变量 `s` 绑定到了一个字符串字面值，这个字符串值是硬编码进程序代码中的。这个变量从声明的点开始直到当前**作用域**结束时都是有效的。示例 4-1 中的注释标明了变量 `s` 在何处是有效的。
 
+<Listing number="4-1" caption="变量及其作用域">
+
 ```rust
 {{#rustdoc_include ../listings/ch04-understanding-ownership/listing-04-01/src/main.rs:here}}
 ```
 
-<span class="caption">示例 4-1：一个变量和其有效的作用域</span>
+</Listing>
 
 换句话说，这里有两个重要的时间点：
 
@@ -108,11 +110,13 @@ Rust 采取了一个不同的策略：内存在拥有它的变量离开作用域
 
 在 Rust 中，多个变量可以采取不同的方式与同一数据进行交互。让我们看看示例 4-2 中一个使用整型的例子。
 
+<Listing number="4-2" caption="将变量 `x` 的整数值赋给 `y`">
+
 ```rust
 {{#rustdoc_include ../listings/ch04-understanding-ownership/listing-04-02/src/main.rs:here}}
 ```
 
-<span class="caption">示例 4-2：将变量 `x` 的整数值赋给 `y`</span>
+</Listing>
 
 我们大致可以猜到这在干什么：“将 `5` 绑定到 `x`；接着生成一个值 `x` 的拷贝并绑定到 `y`”。现在有了两个变量，`x` 和 `y`，都等于 `5`。这也正是事实上发生了的，因为整数是有已知固定大小的简单值，所以这两个 `5` 被压入了栈中。
 
@@ -126,11 +130,7 @@ Rust 采取了一个不同的策略：内存在拥有它的变量离开作用域
 
 看看图 4-1 以了解 `String` 的底层会发生什么。`String` 由三部分组成，如图左侧所示：一个指向存放字符串内容内存的指针，一个长度，和一个容量。这一组数据存储在栈上。右侧则是堆上存放内容的内存部分。
 
-<img alt="Two tables: the first table contains the representation of s1 on the
-stack, consisting of its length (5), capacity (5), and a pointer to the first
-value in the second table. The second table contains the representation of the
-string data on the heap, byte by byte." src="img/trpl04-01.svg" class="center"
-style="width: 50%;" />
+<img alt="栈上的 s1 保存着长度 5、容量 5 和一个指针。指针指向堆上字符串 hello 的第一个字节，五个字节依次存放。" src="img/trpl04-01.svg" class="center" style="width: 50%;" />
 
 <span class="caption">图 4-1：将值 `"hello"` 绑定给 `s1` 的 `String` 在内存中的表现形式</span>
 
@@ -138,17 +138,13 @@ style="width: 50%;" />
 
 当我们将 `s1` 赋值给 `s2`，`String` 的数据被复制了，这意味着我们从栈上拷贝了它的指针、长度和容量。我们并没有复制指针指向的堆上数据。换句话说，内存中数据的表现如图 4-2 所示。
 
-<img alt="Three tables: tables s1 and s2 representing those strings on the
-stack, respectively, and both pointing to the same string data on the heap."
-src="img/trpl04-02.svg" class="center" style="width: 50%;" />
+<img alt="栈上的 s1 和 s2 各自保存着指针、长度和容量，两个指针都指向堆上的同一份字符串数据。" src="img/trpl04-02.svg" class="center" style="width: 50%;" />
 
 <span class="caption">图 4-2：变量 `s2` 的内存表现，它有一份 `s1` 指针、长度和容量的拷贝</span>
 
 这个表现形式看起来**并不像**图 4-3 中的那样，如果 Rust 也拷贝了堆上的数据，那么内存看起来就是这样的。如果 Rust 这么做了，那么操作 `s2 = s1` 在堆上数据比较大的时候会对运行时性能造成非常大的影响。
 
-<img alt="Four tables: two tables representing the stack data for s1 and s2,
-and each points to its own copy of string data on the heap."
-src="img/trpl04-03.svg" class="center" style="width: 50%;" />
+<img alt="假如赋值时也复制堆上的数据，栈上的 s1 和 s2 就会分别指向堆上内容相同、地址不同的两份字符串数据。" src="img/trpl04-03.svg" class="center" style="width: 50%;" />
 
 <span class="caption">图 4-3：另一个 `s2 = s1` 时可能的内存表现，如果 Rust 同时也拷贝了堆上的数据的话</span>
 
@@ -168,11 +164,7 @@ src="img/trpl04-03.svg" class="center" style="width: 50%;" />
 
 如果你在其他语言中听说过术语 **浅拷贝**（*shallow copy*）和 **深拷贝**（*deep copy*），那么拷贝指针、长度和容量而不拷贝数据可能听起来像浅拷贝。不过因为 Rust 同时使第一个变量无效了，这个操作被称为 **移动**（*move*），而不是叫做浅拷贝。上面的例子可以解读为 `s1` 被 **移动** 到了 `s2` 中。那么具体发生了什么，如图 4-4 所示。
 
-<img alt="Three tables: tables s1 and s2 representing those strings on the
-stack, respectively, and both pointing to the same string data on the heap.
-Table s1 is grayed out be-cause s1 is no longer valid; only s2 can be used to
-access the heap data." src="img/trpl04-04.svg" class="center" style="width:
-50%;" />
+<img alt="移动后，s1 和 s2 的指针指向堆上的同一份字符串数据。s1 已变灰，表示它已失效，现在只能通过 s2 访问这份数据。" src="img/trpl04-04.svg" class="center" style="width: 50%;" />
 
 <span class="caption">图 4-4：`s1` 无效之后的内存表现</span>
 
@@ -190,13 +182,7 @@ access the heap data." src="img/trpl04-04.svg" class="center" style="width:
 
 起初我们声明了变量 `s` 并绑定为一个 `"hello"` 值的 `String`。接着立即创建了一个值为 `"ahoy"` 的 `String` 并赋值给 `s`。在这里，完全没有任何内容指向了原始堆上的值。
 
-<img alt="One table s representing the string value on the stack, pointing to
-the second piece of string data (ahoy) on the heap, with the original string
-data (hello) grayed out because it cannot be accessed anymore."
-src="img/trpl04-05.svg"
-class="center"
-style="width: 50%;"
-/>
+<img alt="重新赋值后，栈上的 s 指向堆上的新字符串 ahoy。原来的字符串 hello 已变灰，表示无法再访问它。" src="img/trpl04-05.svg" class="center" style="width: 50%;" />
 
 <span class="caption">图 4-5: 当初始值被整体替换后的内存表现</span>
 
@@ -246,13 +232,13 @@ Rust 不允许自身或其任何部分实现了 `Drop` trait 的类型使用 `Co
 
 将值传递给函数与给变量赋值的原理相似。向函数传递值可能会移动或者复制，就像赋值语句一样。示例 4-3 使用注释展示变量何时进入和离开作用域：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="4-3" file-name="src/main.rs" caption="带有所有权和作用域注释的函数">
 
 ```rust
 {{#rustdoc_include ../listings/ch04-understanding-ownership/listing-04-03/src/main.rs}}
 ```
 
-<span class="caption">示例 4-3：带有所有权和作用域注释的函数</span>
+</Listing>
 
 当尝试在调用 `takes_ownership` 后使用 `s` 时，Rust 会抛出一个编译时错误。这些静态检查使我们免于犯错。试试在 `main` 函数中添加使用 `s` 和 `x` 的代码来看看哪里能使用它们，以及所有权规则会在哪里阻止我们这么做。
 
@@ -260,13 +246,13 @@ Rust 不允许自身或其任何部分实现了 `Drop` trait 的类型使用 `Co
 
 返回值也可以转移所有权。示例 4-4 展示了一个返回了某些值的示例，与示例 4-3 一样带有类似的注释。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="4-4" file-name="src/main.rs" caption="转移返回值的所有权">
 
 ```rust
 {{#rustdoc_include ../listings/ch04-understanding-ownership/listing-04-04/src/main.rs}}
 ```
 
-<span class="caption">示例 4-4: 转移返回值的所有权</span>
+</Listing>
 
 变量的所有权总是遵循相同的模式：将值赋给另一个变量时它会移动。当持有堆中数据值的变量离开作用域时，其值将通过 `drop` 被清理掉，除非数据被移动为另一个变量所有。
 
@@ -274,13 +260,13 @@ Rust 不允许自身或其任何部分实现了 `Drop` trait 的类型使用 `Co
 
 我们可以使用元组来返回多个值，如示例 4-5 所示。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="4-5" file-name="src/main.rs" caption="返回参数的所有权">
 
 ```rust
 {{#rustdoc_include ../listings/ch04-understanding-ownership/listing-04-05/src/main.rs}}
 ```
 
-<span class="caption">示例 4-5: 返回参数的所有权</span>
+</Listing>
 
 但是这未免有些形式主义，而且这种场景应该很常见。幸运的是，Rust 对此提供了一个不用获取所有权就可以使用值的功能，叫做 **引用**（*references*）。
 

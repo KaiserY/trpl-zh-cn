@@ -86,13 +86,13 @@
 
 因为 `if` 是一个表达式，我们可以在 `let` 语句的右侧使用它，例如在示例 3-2 中：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="3-2" file-name="src/main.rs" caption="将 `if` 表达式的返回值赋给一个变量">
 
 ```rust
 {{#rustdoc_include ../listings/ch03-common-programming-concepts/listing-03-02/src/main.rs}}
 ```
 
-<span class="caption">示例 3-2：将 `if` 表达式的返回值赋给一个变量</span>
+</Listing>
 
 变量 `number` 会绑定到 `if` 表达式结果所产生的那个值。运行这段代码看看会发生什么：
 
@@ -188,13 +188,13 @@ again!
 
 程序经常需要在循环中计算某个条件：只要条件为 `true`，循环就继续；当条件不再为 `true` 时，程序就会调用 `break` 来停止循环。这种循环类型可以通过组合 `loop`、`if`、`else` 和 `break` 来实现；如果你愿意，现在就可以在程序里试试看。不过，这种模式实在太常见了，所以 Rust 为它内置了一个语言结构，叫做 `while` 循环。在示例 3-3 中，我们使用 `while` 让程序循环三次，每次计数都减一；之后，在循环结束后打印另一条消息并退出。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="3-3" file-name="src/main.rs" caption="当条件为 `true` 时，使用 `while` 循环运行代码">
 
 ```rust
 {{#rustdoc_include ../listings/ch03-common-programming-concepts/listing-03-03/src/main.rs}}
 ```
 
-<span class="caption">示例 3-3: 当条件为 `true` 时，使用 `while` 循环运行代码</span>
+</Listing>
 
 这种结构消除了使用 `loop`、`if`、`else` 和 `break` 时原本需要的大量嵌套，因此代码会更清晰。只要条件求值为 `true`，代码就会继续执行；否则就退出循环。
 
@@ -202,13 +202,13 @@ again!
 
 可以使用 `while` 结构来遍历集合中的元素，比如数组。例如，示例 3-4 中的循环会打印数组 `a` 中的每一个元素。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="3-4" file-name="src/main.rs" caption="使用 `while` 循环遍历集合中的每一个元素">
 
 ```rust
 {{#rustdoc_include ../listings/ch03-common-programming-concepts/listing-03-04/src/main.rs}}
 ```
 
-<span class="caption">示例 3-4：使用 `while` 循环遍历集合中的每一个元素</span>
+</Listing>
 
 这里，代码对数组中的元素进行计数。它从索引 `0` 开始，并接着循环直到遇到数组的最后一个索引（这时，`index < 5` 不再为 `true`）。运行这段代码会打印出数组中的每一个元素：
 
@@ -222,13 +222,13 @@ again!
 
 作为更简洁的替代方案，可以使用 `for` 循环来对一个集合的每个元素执行一些代码。`for` 循环看起来如示例 3-5 所示：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="3-5" file-name="src/main.rs" caption="使用 `for` 循环遍历集合中的元素">
 
 ```rust
 {{#rustdoc_include ../listings/ch03-common-programming-concepts/listing-03-05/src/main.rs}}
 ```
 
-<span class="caption">示例 3-5：使用 `for` 循环遍历集合中的元素</span>
+</Listing>
 
 运行这段代码时，你会看到和示例 3-4 相同的输出。更重要的是，我们提高了代码的安全性，并消除了那种可能因为越过数组末尾，或遍历不够完整而漏掉某些元素所导致的 bug。
 

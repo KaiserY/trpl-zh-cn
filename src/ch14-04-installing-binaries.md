@@ -1,3 +1,5 @@
+<a id="installing-binaries-from-cratesio-with-cargo-install"></a>
+
 ## 使用 `cargo install` 安装二进制文件
 
 [ch14-04-installing-binaries.md](https://github.com/rust-lang/book/blob/43b9ad334aaf7353e5708dba49f84f941b50ec4b/src/ch14-04-installing-binaries.md)

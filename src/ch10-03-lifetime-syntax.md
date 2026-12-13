@@ -2,11 +2,11 @@
 
 [ch10-03-lifetime-syntax.md](https://github.com/rust-lang/book/blob/3986f214fd82427b4401adf4d7dc0911c917e1e8/src/ch10-03-lifetime-syntax.md)
 
-生命周期是另一类我们已经使用过的泛型。不同于确保类型有期望的行为，生命周期用于保证引用在我们需要的整个期间内都是有效的。
+生命周期是另一类我们已经用过的泛型参数。trait 约束用来确保类型具有我们期望的行为，生命周期则用来保证引用在我们需要它的整个期间内都有效。
 
-当在第四章讨论 [“引用和借用”][references-and-borrowing] 部分时，我们遗漏了一个重要的细节：Rust 中的每一个引用都有其**生命周期**（*lifetime*），也就是引用保持有效的作用域。大部分时候生命周期是隐含并可以推断的，正如大部分时候类型也是可以推断的一样。类似于当因为有多种可能类型的时候必须注明类型，也会出现引用的生命周期以一些不同方式相关联的情况，所以 Rust 需要我们使用泛型生命周期参数来注明它们的关系，这样就能确保运行时实际使用的引用绝对是有效的。
+第四章的[“引用与借用”][references-and-borrowing]一节略过了一个重要的细节。Rust 中的每个引用都有自己的**生命周期**（*lifetime*），也就是这个引用保持有效的作用域。和类型一样，生命周期通常可以由编译器推断，无须显式写出。还记得吗？当一个值有多种可能的类型时，我们得注明它的类型。同样，几个引用的生命周期之间也可能有多种关系。这时，我们就需要用泛型生命周期参数标明它们之间的关系，以便 Rust 确保程序运行时用到的引用都是有效的。
 
-生命周期注解甚至不是一个大部分语言都有的概念，所以这可能感觉起来有些陌生。虽然本章不可能涉及到它全部的内容，我们会讲到一些通常你可能会遇到的生命周期语法以便你熟悉这个概念。
+大多数编程语言都没有生命周期注解这个概念，所以你可能会觉得有些陌生。本章无法涵盖它的全部细节，我们会从几种常见的写法入手，帮你熟悉这个概念。
 
 <a id="preventing-dangling-references-with-lifetimes"></a>
 
@@ -14,11 +14,13 @@
 
 生命周期的主要目标是避免**悬垂引用**（*dangling references*），后者会导致程序引用了非预期引用的数据。考虑一下示例 10-16 中的程序，它有一个外部作用域和一个内部作用域。
 
+<Listing number="10-16" caption="尝试在值离开作用域后继续使用指向它的引用">
+
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-16/src/main.rs}}
 ```
 
-<span class="caption">示例 10-16：尝试使用离开作用域的值的引用</span>
+</Listing>
 
 > 注意：示例 10-16、10-17 和 10-23 中声明了没有初始值的变量，所以这些变量存在于外部作用域。这乍看之下好像和 Rust 不允许存在空值相冲突。然而如果尝试在给它一个值之前使用这个变量，会出现一个编译时错误，这就说明了 Rust 确实不允许空值。
 
@@ -30,25 +32,29 @@
 
 变量 `x` 并没有 “存在的足够久”。其原因是 `x` 在到达第 7 行内部作用域结束时就离开了作用域。不过 `r` 在外部作用域仍是有效的；作用域越大我们就说它 “存在的越久”。如果 Rust 允许这段代码工作，`r` 将会引用在 `x` 离开作用域时被释放的内存，这时尝试对 `r` 做任何操作都不能正常工作。那么 Rust 是如何决定这段代码是不被允许的呢？这得益于借用检查器。
 
-#### 借用检查器
+### 借用检查器
 
 Rust 编译器有一个**借用检查器**（*borrow checker*），它比较作用域来确保所有的借用都是有效的。示例 10-17 展示了与示例 10-16 相同的例子不过带有变量生命周期的注释：
+
+<Listing number="10-17" caption="`r` 和 `x` 的生命周期注解，分别叫做 `'a` 和 `'b`">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-17/src/main.rs}}
 ```
 
-<span class="caption">示例 10-17：`r` 和 `x` 的生命周期注解，分别叫做 `'a` 和 `'b`</span>
+</Listing>
 
 这里将 `r` 的生命周期标记为 `'a` 并将 `x` 的生命周期标记为 `'b`。如你所见，内部的 `'b` 块要比外部的生命周期 `'a` 小得多。在编译时，Rust 比较这两个生命周期的大小，并发现 `r` 拥有生命周期 `'a`，不过它引用了一个拥有生命周期 `'b` 的对象。程序被拒绝编译，因为生命周期 `'b` 比生命周期 `'a` 要小：被引用的对象比它的引用者存在的时间更短。
 
 让我们看看示例 10-18 中这个并没有产生悬垂引用且可以正确编译的例子：
 
+<Listing number="10-18" caption="数据的生命周期比引用的生命周期长，因此引用有效">
+
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-18/src/main.rs}}
 ```
 
-<span class="caption">示例 10-18：一个有效的引用，因为数据比引用有着更长的生命周期</span>
+</Listing>
 
 这里 `x` 拥有生命周期 `'b`，比 `'a` 要大。这就意味着 `r` 可以引用 `x`：Rust 知道 `r` 中的引用在 `x` 有效的时候也总是有效的。
 
@@ -58,25 +64,25 @@ Rust 编译器有一个**借用检查器**（*borrow checker*），它比较作�
 
 让我们来编写一个返回两个字符串 slice 中较长者的函数。这个函数获取两个字符串 slice 并返回一个字符串 slice。一旦我们实现了 `longest` 函数，示例 10-19 中的代码应该会打印出 `The longest string is abcd`：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-19" file-name="src/main.rs" caption="`main` 函数调用 `longest` 函数来寻找两个字符串 slice 中较长的一个">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-19/src/main.rs}}
 ```
 
-<span class="caption">示例 10-19：`main` 函数调用 `longest` 函数来寻找两个字符串 slice 中较长的一个</span>
+</Listing>
 
 注意这个函数获取作为引用的字符串 slice，而不是字符串，因为我们不希望 `longest` 函数获取参数的所有权。参考之前第四章中的[“字符串 slice 作为参数”][string-slices-as-parameters]部分中更多关于为什么示例 10-19 的参数正符合我们期望的讨论。
 
 如果尝试像示例 10-20 中那样实现 `longest` 函数，它并不能编译：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-20" file-name="src/main.rs" caption="一个 `longest` 函数的实现，它返回两个字符串 slice 中较长者，现在还不能编译">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-20/src/main.rs:here}}
 ```
 
-<span class="caption">示例 10-20：一个 `longest` 函数的实现，它返回两个字符串 slice 中较长者，现在还不能编译</span>
+</Listing>
 
 相应地会出现如下有关生命周期的错误：
 
@@ -112,13 +118,13 @@ Rust 编译器有一个**借用检查器**（*borrow checker*），它比较作�
 
 我们希望这个签名表达如下约束：返回的引用只要两个参数都有效，就会一直有效。这就是参数生命周期和返回值生命周期之间的关系。我们将这个生命周期命名为 `'a`，然后像示例 10-21 那样将它加到每个引用上。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-21" file-name="src/main.rs" caption="`longest` 函数定义指定了签名中所有的引用必须有相同的生命周期 `'a`">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-21/src/main.rs:here}}
 ```
 
-<span class="caption">示例 10-21：`longest` 函数定义指定了签名中所有的引用必须有相同的生命周期 `'a`</span>
+</Listing>
 
 这段代码能够编译并会产生我们希望得到的示例 10-19 中的 `main` 函数的结果。
 
@@ -132,25 +138,25 @@ Rust 编译器有一个**借用检查器**（*borrow checker*），它比较作�
 
 让我们看看如何通过传递拥有不同具体生命周期的引用来限制 `longest` 函数的使用。示例 10-22 是一个很直观的例子。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-22" file-name="src/main.rs" caption="通过拥有不同的具体生命周期的 `String` 值调用 `longest` 函数">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-22/src/main.rs:here}}
 ```
 
-<span class="caption">示例 10-22：通过拥有不同的具体生命周期的 `String` 值调用 `longest` 函数</span>
+</Listing>
 
 在这个例子中，`string1` 直到外部作用域结束都是有效的，`string2` 则在内部作用域中是有效的，而 `result` 则引用了一些直到内部作用域结束都是有效的值。借用检查器认可这些代码；它能够编译和运行，并打印出 `The longest string is long string is long`。
 
 接下来，让我们尝试另外一个例子，该例子揭示了 `result` 的引用的生命周期必须是两个参数中较短的那个。以下代码将 `result` 变量的声明移动出内部作用域，但是将 `result` 和 `string2` 变量的赋值语句一同留在内部作用域中。接着，使用了变量 `result` 的 `println!` 也被移动到内部作用域之外。注意示例 10-23 中的代码不能通过编译：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-23" file-name="src/main.rs" caption="尝试在 `string2` 离开作用域之后使用 `result`">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-23/src/main.rs:here}}
 ```
 
-<span class="caption">示例 10-23：尝试在 `string2` 离开作用域之后使用 `result` </span>
+</Listing>
 
 如果尝试编译这段代码会出现如下错误：
 
@@ -170,21 +176,25 @@ Rust 编译器有一个**借用检查器**（*borrow checker*），它比较作�
 
 指定生命周期参数的正确方式依赖函数实现的具体功能。例如，如果将 `longest` 函数的实现修改为总是返回第一个参数而不是最长的字符串 slice，就不需要为参数 `y` 指定一个生命周期。如下代码将能够编译：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing file-name="src/main.rs">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/no-listing-08-only-one-reference-with-lifetime/src/main.rs:here}}
 ```
 
+</Listing>
+
 我们为参数 `x` 和返回值指定了生命周期参数 `'a`，不过没有为参数 `y` 指定，因为 `y` 的生命周期与参数 `x` 和返回值的生命周期没有任何关系。
 
 当从函数返回一个引用，返回值的生命周期参数需要与一个参数的生命周期参数相匹配。如果返回的引用**没有**指向任何一个参数，那么唯一的可能就是它指向一个函数内部创建的值。然而它将会是一个悬垂引用，因为它将会在函数结束时离开作用域。尝试考虑这个并不能编译的 `longest` 函数实现：
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing file-name="src/main.rs">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/no-listing-09-unrelated-lifetime/src/main.rs:here}}
 ```
+
+</Listing>
 
 即便我们为返回值指定了生命周期参数 `'a`，这个实现却编译失败了，因为返回值的生命周期与参数完全没有关联。这里是会出现的错误信息：
 
@@ -202,13 +212,13 @@ Rust 编译器有一个**借用检查器**（*borrow checker*），它比较作�
 
 目前为止，我们定义的结构体全都包含拥有所有权的类型。也可以定义包含引用的结构体，不过这需要为结构体定义中的每一个引用添加生命周期注解。示例 10-24 中有一个存放了一个字符串 slice 的结构体 `ImportantExcerpt`。
 
-<span class="filename">文件名：src/main.rs</span>
+<Listing number="10-24" file-name="src/main.rs" caption="一个存放引用的结构体，所以其定义需要生命周期注解">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-24/src/main.rs}}
 ```
 
-<span class="caption">示例 10-24：一个存放引用的结构体，所以其定义需要生命周期注解</span>
+</Listing>
 
 这个结构体只有一个字段 `part`，它存放了一个字符串 slice，这是一个引用。类似于泛型参数类型，必须在结构体名称后面的尖括号中声明泛型生命周期参数，以便在结构体定义中使用生命周期参数。这个注解意味着 `ImportantExcerpt` 的实例不能比其 `part` 字段中的引用存在的更久。
 
@@ -218,13 +228,13 @@ Rust 编译器有一个**借用检查器**（*borrow checker*），它比较作�
 
 现在我们已经知道了每一个引用都有一个生命周期，而且我们需要为那些使用了引用的函数或结构体指定生命周期。然而，第四章的示例 4-9 中有一个函数，再次展示为如示例 10-25 所示，它没有生命周期注解却能编译成功：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="10-25" file-name="src/lib.rs" caption="示例 4-9 定义了一个没有使用生命周期注解的函数，即便其参数和返回值都是引用">
 
 ```rust
 {{#rustdoc_include ../listings/ch10-generic-types-traits-and-lifetimes/listing-10-25/src/main.rs:here}}
 ```
 
-<span class="caption">示例 10-25：示例 4-9 定义了一个没有使用生命周期注解的函数，即便其参数和返回值都是引用</span>
+</Listing>
 
 这个函数没有生命周期注解却能编译是由于一些历史原因：在早期版本（pre-1.0）的 Rust 中，这的确是不能编译的。每一个引用都必须有明确的生命周期。那时的函数签名将会写成这样：
 
@@ -326,7 +336,7 @@ let s: &'static str = "I have a static lifetime.";
 
 <a id="generic-type-parameters-trait-bounds-and-lifetimes-together"></a>
 
-### 泛型类型参数、trait 约束和生命周期
+## 泛型类型参数、trait 约束和生命周期
 
 让我们简要的看一下在同一函数中指定泛型类型参数、trait 约束和生命周期的语法！
 
@@ -346,4 +356,4 @@ let s: &'static str = "I have a static lifetime.";
 ch04-02-references-and-borrowing.html#引用与借用
 [string-slices-as-parameters]:
 ch04-03-slices.html#字符串-slice-作为参数
-[reference]: https://doc.rust-lang.org/reference/index.html
+[reference]: https://doc.rust-lang.org/reference/trait-bounds.html

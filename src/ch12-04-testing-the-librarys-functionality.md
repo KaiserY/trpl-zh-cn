@@ -21,25 +21,25 @@
 
 我们会像[第十一章][ch11-anatomy]那样，在 *src/lib.rs* 中增加一个 `tests` 模块和一个测试函数。测试函数指定了 `search` 函数期望拥有的行为：它会获取一个需要查询的字符串和用来查询的文本，并只会返回包含请求的文本行。示例 12-15 展示了这个测试：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="12-15" file-name="src/lib.rs" caption="创建一个我们期望的 `search` 函数的失败测试">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch12-an-io-project/listing-12-15/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 12-15：创建一个我们期望的 `search` 函数的失败测试</span>
+</Listing>
 
 这里选择使用 `"duct"` 作为这个测试中需要搜索的字符串。用来搜索的文本有三行，其中只有一行包含 `"duct"`。（注意双引号之后的反斜杠，这告诉 Rust 不要在字符串字面值内容的开头加入换行符）我们断言 `search` 函数的返回值只包含期望的那一行。
 
 现在运行这个测试，它会失败，因为 `unimplemented!` 宏会以“not implemented”消息触发 panic。根据 TDD 的原则，我们先迈出一小步，加入刚好足够的代码，让函数调用不再 panic：把 `search` 函数定义为总是返回一个空 vector，如示例 12-16 所示。然后这个测试应该能够编译，并因为空 vector 与包含 `"safe, fast, productive."` 这一行的 vector 不匹配而失败。
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="12-16" file-name="src/lib.rs" caption="为 `search` 函数添加刚好足够的定义，使调用它时不会 panic">
 
 ```rust,noplayground
 {{#rustdoc_include ../listings/ch12-an-io-project/listing-12-16/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 12-16：为 `search` 函数添加刚好足够的定义，使调用它时不会 panic</span>
+</Listing>
 
 注意需要在 `search` 的签名中定义一个显式生命周期 `'a` 并用于 `contents` 参数和返回值。回忆一下[第十章][ch10-lifetimes]中讲到生命周期参数指定哪个参数的生命周期与返回值的生命周期相关联。在这个例子中，我们表明返回的 vector 中应该包含引用参数 `contents`（而不是参数`query`）slice 的字符串 slice。
 
@@ -71,13 +71,13 @@ Rust 不可能知道输出需要使用哪一个参数，所以需要显式地告
 
 Rust 有一个有助于一行一行遍历字符串的方法，出于方便它被命名为 `lines`，它如示例 12-17 这样工作。注意这还不能编译：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="12-17" file-name="src/lib.rs" caption="遍历 `contents` 的每一行">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch12-an-io-project/listing-12-17/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 12-17：遍历 `contents` 的每一行</span>
+</Listing>
 
 `lines` 方法返回一个迭代器。[第十三章][ch13-iterators]会深入了解迭代器，不过我们已经在[示例 3-5][ch3-iter] 中见过使用迭代器的方法了，在那里使用了一个 `for` 循环和迭代器在一个集合的每一项上运行了一些代码。
 
@@ -85,13 +85,13 @@ Rust 有一个有助于一行一行遍历字符串的方法，出于方便它被
 
 接下来将会增加检查当前行是否包含查询字符串的功能。幸运的是，字符串类型为此也有一个叫做 `contains` 的实用方法！如示例 12-18 所示在 `search` 函数中加入 `contains` 方法调用。注意这仍然不能编译：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="12-18" file-name="src/lib.rs" caption="增加检查文本行是否包含 `query` 中字符串的功能">
 
 ```rust,ignore,does_not_compile
 {{#rustdoc_include ../listings/ch12-an-io-project/listing-12-18/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 12-18：增加检查文本行是否包含 `query` 中字符串的功能</span>
+</Listing>
 
 目前，我们正在构建功能。为了让代码能够编译，需要从函数体返回一个我们在函数签名中所声明的值。
 
@@ -99,13 +99,13 @@ Rust 有一个有助于一行一行遍历字符串的方法，出于方便它被
 
 为了完成这个函数，我们需要一种方法来存储要返回的匹配行。为此可以在 `for` 循环之前创建一个可变的 vector 并调用 `push` 方法在 vector 中存放一个 `line`。在 `for` 循环之后，返回这个 vector，如示例 12-19 所示：
 
-<span class="filename">文件名：src/lib.rs</span>
+<Listing number="12-19" file-name="src/lib.rs" caption="储存匹配的行以便可以返回它们">
 
 ```rust,ignore
 {{#rustdoc_include ../listings/ch12-an-io-project/listing-12-19/src/lib.rs:here}}
 ```
 
-<span class="caption">示例 12-19：储存匹配的行以便可以返回它们</span>
+</Listing>
 
 现在 `search` 函数应该返回只包含 `query` 的那些行，而测试应该会通过。让我们运行测试：
 
@@ -115,7 +115,7 @@ Rust 有一个有助于一行一行遍历字符串的方法，出于方便它被
 
 测试通过了，我们知道它可以工作了！
 
-现在正是可以考虑重构的时机，在保证测试通过，保持功能不变的前提下重构 `search` 函数。`search` 函数中的代码并不坏，不过并没有利用迭代器的一些实用功能。第十三章将回到这个例子并深入探索迭代器并看看如何改进代码。
+现在正是重构 `search` 函数的好时机。只要测试一直通过，我们就有把握在重构的过程中保持函数的行为不变。`search` 目前的写法还不错，不过没有用上迭代器的一些实用功能。等到[第十三章][ch13-iterators]深入学习迭代器时，我们会回到这个例子，看看如何改进它。
 
 现在整个程序应该可以工作了！让我们试一试，首先使用一个只会在艾米莉·狄金森的诗中返回一行的单词 “frog”：
 
