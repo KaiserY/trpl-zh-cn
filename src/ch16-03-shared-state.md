@@ -83,7 +83,7 @@
 
 </Listing>
 
-再一次编译并...出现了不同的错误！编译器真是教会了我们很多！
+再一次编译并……出现了不同的错误！编译器真是教会了我们很多！
 
 ```console
 {{#include ../listings/ch16-fearless-concurrency/listing-16-14/output.txt}}
